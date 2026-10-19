@@ -3,36 +3,86 @@ import { message } from 'ant-design-vue'
 import { setUnauthorizedHandler } from '@/api/request'
 import { useUserStore } from '@/store/user'
 
+const explore = () => import('@/views/blog/Explore.vue')
 const routes = [
-  // ===== 前台 =====
   {
     path: '/',
     component: () => import('@/components/BlogLayout.vue'),
     children: [
-      { path: '', name: 'Home', component: () => import('@/views/blog/Home.vue') },
-      { path: 'articles', name: 'ArticleList', component: () => import('@/views/blog/ArticleList.vue') },
+      {
+        path: '',
+        name: 'Home',
+        component: () => import('@/views/blog/Home.vue'),
+        meta: { title: '首页' },
+      },
+      {
+        path: 'articles',
+        name: 'ArticleList',
+        component: () => import('@/views/blog/ArticleList.vue'),
+        meta: { title: '字里行间', description: '关于技术，关于生活，关于那些值得记录的瞬间。' },
+      },
       {
         path: 'article/:slug',
         name: 'ArticleDetail',
         component: () => import('@/views/blog/ArticleDetail.vue'),
+        meta: { title: '慢慢读，不着急' },
       },
-      { path: 'tags', name: 'Tags', component: () => import('@/views/blog/Tags.vue') },
-      { path: 'about', name: 'About', component: () => import('@/views/blog/About.vue') },
+      {
+        path: 'archives',
+        name: 'Archives',
+        component: explore,
+        meta: {
+          title: '时光归档',
+          description: '翻过时间的书页，每一篇都是走过的路。',
+          explore: 'archives',
+        },
+      },
+      {
+        path: 'categories',
+        name: 'Categories',
+        component: explore,
+        meta: { title: '分类手记', explore: 'categories' },
+      },
+      {
+        path: 'tags',
+        name: 'Tags',
+        component: explore,
+        meta: { title: '标签漫游', explore: 'tags' },
+      },
+      {
+        path: 'moments',
+        name: 'Moments',
+        component: explore,
+        meta: {
+          title: '生活碎片',
+          description: '一些心情，一些日常，一些不想忘记的小美好。',
+          explore: 'moments',
+        },
+      },
+      {
+        path: 'links',
+        name: 'Links',
+        component: explore,
+        meta: {
+          title: '友链花园',
+          description: '以文字为桥，去朋友的世界里坐坐。',
+          explore: 'links',
+        },
+      },
+      {
+        path: 'about',
+        name: 'About',
+        component: () => import('@/views/blog/About.vue'),
+        meta: { title: '关于这座小岛', description: '世界很大，很高兴在这里遇见你。' },
+      },
     ],
   },
-
   { path: '/login', name: 'Login', component: () => import('@/views/Login.vue') },
-
   {
-    // GitHub 授权回调。必须是独立路由（不套 BlogLayout）：
-    // 它是中转页，落地后立刻跳走，不该出现页头页脚。
-    // 这个地址要与 GitHub OAuth App 里登记的 Authorization callback URL 完全一致。
     path: '/auth/github/callback',
     name: 'GithubCallback',
     component: () => import('@/views/GithubCallback.vue'),
   },
-
-  // ===== 作者后台 =====
   {
     path: '/admin',
     component: () => import('@/components/AdminLayout.vue'),
@@ -43,73 +93,68 @@ const routes = [
         path: 'dashboard',
         name: 'Dashboard',
         component: () => import('@/views/admin/Dashboard.vue'),
-        meta: { requiresAuth: true, title: '工作台' },
+        meta: { requiresAuthor: true, title: '创作概览' },
       },
       {
-        // :id 缺省表示新建，路径形态与原有项目一致
         path: 'article/edit/:id?',
         name: 'ArticleEdit',
         component: () => import('@/views/admin/ArticleEdit.vue'),
-        meta: { requiresAuth: true, title: '编辑文章' },
+        meta: { requiresAuthor: true, title: '文章编辑' },
+      },
+      {
+        path: 'manage/:section(categories|tags|comments|links|moments)',
+        name: 'Manage',
+        component: () => import('@/views/admin/Manage.vue'),
+        meta: { requiresAdmin: true, title: '内容管理' },
+      },
+      {
+        path: 'settings',
+        name: 'SiteSettings',
+        component: () => import('@/views/admin/SiteSettings.vue'),
+        meta: { requiresAdmin: true, title: '站点设置' },
       },
       {
         path: 'account',
         name: 'Account',
         component: () => import('@/views/admin/Account.vue'),
-        meta: { requiresAuth: true, title: '账号' },
+        meta: { title: '我的账号' },
       },
     ],
   },
-
   { path: '/:pathMatch(.*)*', name: 'NotFound', component: () => import('@/views/NotFound.vue') },
 ]
-
 const router = createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior() {
+  scrollBehavior(to, from, saved) {
+    if (saved) return saved
+    if (to.name === 'ArticleList' && to.query.q) return { el: '#main-content', top: 85 }
+    if (to.path === from.path && to.name === 'ArticleList') return { el: '#main-content', top: 75 }
     return { top: 0 }
   },
 })
-
 router.beforeEach(async (to) => {
   const store = useUserStore()
-
-  if (to.meta.requiresAuth) {
-    await store.ensureLoaded()
-    if (!store.state.user) {
-      message.warning('请先登录')
-      return { path: '/login', query: { redirect: to.fullPath } }
-    }
+  if (to.meta.requiresAuth || to.path === '/login') await store.ensureLoaded()
+  const user = store.state.user
+  if (to.meta.requiresAuth && !user) return { name: 'Login', query: { redirect: to.fullPath } }
+  if (to.meta.requiresAdmin && user?.role !== 'ADMIN') {
+    message.warning('此页面需要管理员权限')
+    return '/admin/account'
   }
-
-  if (to.path === '/login') {
-    await store.ensureLoaded()
-    if (store.state.user) {
-      return { path: '/admin/dashboard' }
-    }
+  if (to.meta.requiresAuthor && !['AUTHOR', 'ADMIN'].includes(user?.role)) {
+    message.warning('此页面需要作者权限')
+    return '/admin/account'
   }
-
-  return true
+  if (to.path === '/login' && user)
+    return ['ADMIN', 'AUTHOR'].includes(user.role) ? '/admin/dashboard' : '/admin/account'
 })
-
-/**
- * 任意请求返回 401（令牌过期 / 被吊销）时统一处理：
- * 清掉本地登录态并送回登录页。
- *
- * 这一段是原实现缺失的环节 —— 当时后端把 401 包成 HTTP 200，
- * 前端按 status 判断的分支永远不命中，于是令牌失效后用户既不跳登录
- * 也不清凭据，只看到一堆报错提示，卡在后台页面上。
- */
 setUnauthorizedHandler(() => {
-  const store = useUserStore()
-  store.clear()
+  useUserStore().clear()
   const current = router.currentRoute.value
-  // 已经在登录页就不要再跳了：否则会把 redirect 参数套娃，
-  // 登录成功后反而被送回 /login，看起来像「登录了却进不去工作台」
-  if (current.path === '/login') return
-  message.warning('登录已过期，请重新登录')
-  router.replace({ path: '/login', query: { redirect: current.fullPath } })
+  if (current.meta.requiresAuth) {
+    message.warning('登录已过期，请重新登录')
+    router.replace({ name: 'Login', query: { redirect: current.fullPath } })
+  }
 })
-
 export default router

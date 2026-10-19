@@ -29,6 +29,7 @@ import 'ant-design-vue/dist/reset.css'
 import App from './App.vue'
 import router from './router'
 import './assets/main.css'
+import './assets/journal.css'
 
 /**
  * 按需注册用到的 antd 组件。

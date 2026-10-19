@@ -45,12 +45,15 @@ const totalTagged = computed(() => counts.value.reduce((sum, t) => sum + t.artic
   <div class="container section">
     <header class="page-head">
       <h1 class="page-head__title">标签</h1>
-      <p class="page-head__sub">
-        {{ counts.length }} 个标签 · 覆盖 {{ totalTagged }} 篇文章
-      </p>
+      <p class="page-head__sub">{{ counts.length }} 个标签 · 覆盖 {{ totalTagged }} 篇文章</p>
     </header>
 
-    <PageState :loading="loading" :error="error" :empty="!counts.length" empty-text="还没有任何标签">
+    <PageState
+      :loading="loading"
+      :error="error"
+      :empty="!counts.length"
+      empty-text="还没有任何标签"
+    >
       <div class="tag-cloud tag-cloud--big">
         <RouterLink
           v-for="tag in counts"

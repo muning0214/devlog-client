@@ -1,174 +1,95 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
 import { fetchPublishedArticles } from '@/api/article'
-import { fetchTagCounts } from '@/api/tag'
+import { fetchCategories } from '@/api/community'
 import { useSiteSettings } from '@/composables/useSiteSettings'
-import { formatDateShort, formatCount } from '@/utils/format'
+import { useDocumentTitle } from '@/composables/useDocumentTitle'
+import SiteSidebar from '@/components/SiteSidebar.vue'
 import ArticleCard from '@/components/ArticleCard.vue'
-import CoverImage from '@/components/CoverImage.vue'
 import PageState from '@/components/PageState.vue'
-import TagPill from '@/components/TagPill.vue'
-
+import AppIcon from '@/components/AppIcon.vue'
 const { site } = useSiteSettings()
-
-const loading = ref(true)
-const error = ref('')
-const paged = ref({ rows: [], total: 0 })
-const tags = ref([])
-
-const load = async () => {
+useDocumentTitle(computed(() => `${site.value.site_name} · 拾光手记`))
+const loading = ref(true),
+  error = ref(''),
+  rows = ref([]),
+  total = ref(0),
+  categories = ref([]),
+  active = ref('')
+let generation = 0
+async function load(category = '') {
+  active.value = category
   loading.value = true
   error.value = ''
+  const current = ++generation
   try {
-    const [page, counts] = await Promise.all([
-      fetchPublishedArticles({ pageSize: 7 }),
-      fetchTagCounts().catch(() => []),
-    ])
-    paged.value = page
-    tags.value = counts
+    const page = await fetchPublishedArticles({ pageSize: 6, category })
+    if (current !== generation) return
+    rows.value = page.rows
+    total.value = page.total
   } catch (e) {
-    error.value = e?.message || '加载失败'
+    if (current === generation) error.value = e.message
   } finally {
-    loading.value = false
+    if (current === generation) loading.value = false
   }
 }
-
-onMounted(load)
-
-const rows = computed(() => paged.value.rows)
-/** 优先取标记了精选的；一篇都没有时取最新一篇 */
-const featured = computed(() => rows.value.find((a) => a.featured) || rows.value[0] || null)
-const latest = computed(() => rows.value.filter((a) => a !== featured.value))
-const totalViews = computed(() => rows.value.reduce((sum, a) => sum + (a.views || 0), 0))
+onMounted(() => {
+  load()
+  fetchCategories()
+    .then((v) => (categories.value = v))
+    .catch(() => {})
+})
 </script>
-
 <template>
-  <div>
-    <PageState :loading="loading" :error="error" loading-label="正在加载首页…">
-      <template #action>
-        <button class="btn btn--primary" type="button" @click="load">重新加载</button>
-      </template>
-
-      <section class="hero">
-        <div class="container hero__inner">
-          <div class="hero__left">
-            <span class="hero__eyebrow">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3l2.2 5.4L20 10l-5.8 1.6L12 17l-2.2-5.4L4 10l5.8-1.6z" />
-              </svg>
-              个人技术博客
-            </span>
-            <h1 class="hero__title">{{ site.site_name }}</h1>
-            <p class="hero__tagline">{{ site.tagline }}</p>
-            <p class="hero__desc">{{ site.author_bio }}</p>
-            <div class="hero__actions">
-              <RouterLink class="btn btn--primary" :to="{ name: 'ArticleList' }">浏览全部文章</RouterLink>
-              <RouterLink class="btn btn--ghost" :to="{ name: 'Tags' }">按标签浏览</RouterLink>
-            </div>
-            <dl class="hero__stats">
-              <div>
-                <dt>已发布</dt>
-                <dd>{{ paged.total }}</dd>
-              </div>
-              <div>
-                <dt>标签</dt>
-                <dd>{{ tags.length }}</dd>
-              </div>
-              <div>
-                <dt>近期阅读</dt>
-                <dd>{{ formatCount(totalViews) }}</dd>
-              </div>
-            </dl>
-          </div>
-
-          <RouterLink
-            v-if="featured"
-            class="hero__feature"
-            :to="{ name: 'ArticleDetail', params: { slug: featured.slug } }"
-          >
-            <div class="hero__feature-cover">
-              <CoverImage :path="featured.cover_path" :seed="featured.slug" :alt="featured.title" />
-            </div>
-            <div class="hero__feature-body">
-              <span class="hero__feature-badge">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 3l2.2 5.4L20 10l-5.8 1.6L12 17l-2.2-5.4L4 10l5.8-1.6z" />
-                </svg>
-                精选
-              </span>
-              <h2>{{ featured.title }}</h2>
-              <p v-if="featured.summary">{{ featured.summary }}</p>
-              <div class="hero__feature-meta">
-                <span>{{ formatDateShort(featured.published_at || featured.created_at) }}</span>
-                <span>
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="8.5" />
-                    <path d="M12 8v4.4l3 1.8" />
-                  </svg>
-                  {{ featured.reading_minutes || 1 }} 分钟
-                </span>
-                <span>
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M2.5 12s3.6-6.5 9.5-6.5S21.5 12 21.5 12s-3.6 6.5-9.5 6.5S2.5 12 2.5 12z" />
-                    <circle cx="12" cy="12" r="2.6" />
-                  </svg>
-                  {{ formatCount(featured.views) }}
-                </span>
-              </div>
-            </div>
-          </RouterLink>
+  <div class="journal-grid">
+    <SiteSidebar />
+    <div class="journal-feed">
+      <div v-if="site.announcement" class="announcement">
+        <span><AppIcon name="bell" /></span>
+        <p>{{ site.announcement }}</p>
+        <small>小站公告</small>
+      </div>
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">THE LATEST STORIES</span>
+          <h2>把日子写成诗<span class="heading-dot">.</span></h2>
         </div>
-      </section>
-
-      <section class="container section">
-        <header class="section__head">
-          <div>
-            <h2 class="section__title">最新文章</h2>
-            <p class="section__sub">按发布时间倒序，精选优先</p>
-          </div>
-          <RouterLink class="link-more" :to="{ name: 'ArticleList' }">
-            查看全部
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </RouterLink>
-        </header>
-
-        <div v-if="latest.length" class="card-grid">
-          <ArticleCard v-for="article in latest" :key="article.id" :article="article" />
-        </div>
-
-        <div v-else-if="!loading && paged.total === 0" class="state-block state-block--empty">
-          <a-empty description="还没有已发布的文章" />
-          <div class="state-block__action-row">
-            <RouterLink class="btn btn--primary" :to="{ name: 'Login' }">登录后写第一篇</RouterLink>
-          </div>
-        </div>
-      </section>
-
-      <section v-if="tags.length" class="container section">
-        <header class="section__head">
-          <div>
-            <h2 class="section__title">按标签浏览</h2>
-            <p class="section__sub">标签由作者在写作时指定</p>
-          </div>
-          <RouterLink class="link-more" :to="{ name: 'Tags' }">
-            全部标签
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </RouterLink>
-        </header>
-        <div class="tag-cloud">
-          <TagPill
-            v-for="tag in tags.slice(0, 12)"
-            :key="tag.tag"
-            :slug="tag.tag"
-            :count="tag.article_count"
-          />
-        </div>
-      </section>
-    </PageState>
+        <RouterLink to="/articles">全部文章 <AppIcon name="arrow" :size="15" /></RouterLink>
+      </div>
+      <div class="category-tabs" aria-label="按分类浏览">
+        <button :class="{ active: !active }" @click="load('')">全部记录</button
+        ><button
+          v-for="c in categories"
+          :key="c.id"
+          :class="{ active: active === c.slug }"
+          @click="load(c.slug)"
+        >
+          {{ c.name }} <small>{{ c.article_count }}</small>
+        </button>
+      </div>
+      <PageState
+        :loading="loading"
+        :error="error"
+        :empty="!rows.length"
+        empty-text="这里还没有文章，新的故事正在路上。"
+        ><template #action><button class="btn" @click="load(active)">重新加载</button></template>
+        <div class="journal-cards">
+          <ArticleCard
+            v-for="article in rows"
+            :key="article.id"
+            :article="article"
+          /></div></PageState
+      ><RouterLink
+        v-if="total > rows.length"
+        class="load-more"
+        :to="{ path: '/articles', query: active ? { category: active } : {} }"
+        >再读一些故事 <AppIcon name="arrow" :size="16"
+      /></RouterLink>
+      <div class="journal-quote">
+        <span>“</span>
+        <p>生活不在别处，<br />在每一次认真记录的此刻。</p>
+        <small>WORDS & MOMENTS</small>
+      </div>
+    </div>
   </div>
 </template>

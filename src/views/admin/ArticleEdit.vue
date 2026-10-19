@@ -1,9 +1,16 @@
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import {
+  RouterLink,
+  useRoute,
+  useRouter,
+  onBeforeRouteLeave,
+  onBeforeRouteUpdate,
+} from 'vue-router'
 import { Modal, message } from 'ant-design-vue'
 import { createArticle, fetchMyArticleById, updateArticle } from '@/api/article'
 import { uploadFile } from '@/api/file'
+import { fetchCategories } from '@/api/community'
 import { useSiteSettings } from '@/composables/useSiteSettings'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import MarkdownView from '@/components/MarkdownView.vue'
@@ -16,7 +23,11 @@ const router = useRouter()
 const { site } = useSiteSettings()
 
 const articleId = computed(() => (route.params.id ? Number(route.params.id) : null))
-useDocumentTitle(computed(() => (articleId.value ? `编辑文章 · ${site.value.site_name}` : `写新文章 · ${site.value.site_name}`)))
+useDocumentTitle(
+  computed(() =>
+    articleId.value ? `编辑文章 · ${site.value.site_name}` : `写新文章 · ${site.value.site_name}`,
+  ),
+)
 
 const form = reactive({
   title: '',
@@ -24,6 +35,8 @@ const form = reactive({
   summary: '',
   content: '',
   cover_path: '',
+  category_id: null,
+  allow_comments: true,
   status: 'draft',
   featured: false,
   tags: [],
@@ -41,18 +54,24 @@ const coverInput = ref(null)
 const imageInput = ref(null)
 const attachInput = ref(null)
 const uploading = ref('')
+const categories = ref([])
 
 /** 编辑已有文章时，正文里的 /uploads 引用与封面记录下来，保存失败时可提示 */
 const original = ref(null)
 
 const readingMinutes = computed(() => estimateReadingMinutes(form.content))
-const saveState = computed(() => (saving.value ? '保存中…' : dirty.value ? '有未保存的修改' : '已保存'))
+const saveState = computed(() =>
+  saving.value ? '保存中…' : dirty.value ? '有未保存的修改' : '已保存',
+)
 
 /* ------------------------------------------------------------------ */
 /* 加载                                                                */
 /* ------------------------------------------------------------------ */
 
 onMounted(async () => {
+  fetchCategories()
+    .then((v) => (categories.value = v))
+    .catch(() => message.warning('分类加载失败，可保存为未分类'))
   if (!articleId.value) {
     loading.value = false
     return
@@ -65,6 +84,8 @@ onMounted(async () => {
       summary: data.summary || '',
       content: data.content || '',
       cover_path: data.cover_path || '',
+      category_id: data.category_id || null,
+      allow_comments: data.allow_comments !== false,
       status: data.status || 'draft',
       featured: !!data.featured,
       tags: [...(data.tags || [])],
@@ -75,7 +96,9 @@ onMounted(async () => {
   } catch (e) {
     error.value = e?.message || '文章加载失败'
   } finally {
+    await nextTick()
     loading.value = false
+    dirty.value = false
   }
 })
 
@@ -86,7 +109,9 @@ watch(
     if (!slugTouched.value) form.slug = slugify(title)
   },
 )
-watch(form, () => (dirty.value = true))
+watch(form, () => {
+  if (!loading.value) dirty.value = true
+})
 
 /* ------------------------------------------------------------------ */
 /* 工具栏：在光标处插入 Markdown 语法                                   */
@@ -121,7 +146,7 @@ const TOOLS = [
 /* 上传                                                                */
 /* ------------------------------------------------------------------ */
 
-const pickFile = (inputRef) => inputRef.value?.click()
+const pickFile = (inputRef) => (inputRef?.value || inputRef)?.click()
 
 const onCoverChange = async (event) => {
   const file = event.target.files?.[0]
@@ -214,6 +239,7 @@ const removeTagAt = (index) => {
 /* ------------------------------------------------------------------ */
 
 const save = async (status) => {
+  if (saving.value || uploading.value) return
   if (!form.title.trim()) {
     message.warning('请先填写标题')
     return
@@ -233,7 +259,9 @@ const save = async (status) => {
       // 字段名必须是 snake_case：后端开了 Jackson 的 SNAKE_CASE 策略，
       // 反序列化也按 snake_case 匹配，写成 coverPath 会被静默丢弃 ——
       // 表现是「封面上传成功了，保存后却没了」。
-      cover_path: form.cover_path || undefined,
+      cover_path: form.cover_path,
+      category_id: form.category_id || null,
+      allow_comments: form.allow_comments,
       tags: form.tags,
       attachments: form.attachments,
       status: status || form.status,
@@ -242,6 +270,10 @@ const save = async (status) => {
     const saved = articleId.value
       ? await updateArticle(articleId.value, payload)
       : await createArticle(payload)
+    form.slug = saved.slug
+    form.status = saved.status
+    slugTouched.value = true
+    await nextTick()
     dirty.value = false
     message.success(saved.status === 'published' ? '已发布' : '已保存为草稿')
     // 新建成功后把地址换成编辑态，刷新也不会丢
@@ -249,28 +281,39 @@ const save = async (status) => {
       router.replace({ name: 'ArticleEdit', params: { id: saved.id } })
     }
   } catch (e) {
-    error.value = e?.message || '保存失败'
-    message.error(error.value)
+    message.error(e?.message || '保存失败，请重试')
   } finally {
     saving.value = false
   }
 }
 
-const confirmLeaveIfDirty = (next) => {
+const confirmLeaveIfDirty = () => {
   if (!dirty.value) return true
-  Modal.confirm({
-    title: '还有未保存的修改',
-    content: '离开当前页面会丢失这些修改。',
-    okText: '放弃修改并离开',
-    okType: 'danger',
-    cancelText: '继续编辑',
-    onOk: () => {
-      dirty.value = false
-      router.push(next)
-    },
-  })
-  return false
+  return new Promise((resolve) =>
+    Modal.confirm({
+      title: '还有未保存的修改',
+      content: '离开当前页面会丢失这些修改。',
+      okText: '放弃修改并离开',
+      okType: 'danger',
+      cancelText: '继续编辑',
+      onOk: () => {
+        dirty.value = false
+        resolve(true)
+      },
+      onCancel: () => resolve(false),
+    }),
+  )
 }
+onBeforeRouteLeave(confirmLeaveIfDirty)
+onBeforeRouteUpdate(confirmLeaveIfDirty)
+const beforeUnload = (event) => {
+  if (dirty.value) {
+    event.preventDefault()
+    event.returnValue = ''
+  }
+}
+onMounted(() => window.addEventListener('beforeunload', beforeUnload))
+onUnmounted(() => window.removeEventListener('beforeunload', beforeUnload))
 </script>
 
 <template>
@@ -301,7 +344,9 @@ const confirmLeaveIfDirty = (next) => {
         </div>
         <div class="editor-head__right">
           <span class="save-state" :class="{ 'save-state--dirty': dirty }">{{ saveState }}</span>
-          <RouterLink class="btn btn--ghost btn--sm" :to="{ name: 'Dashboard' }">返回工作台</RouterLink>
+          <RouterLink class="btn btn--ghost btn--sm" :to="{ name: 'Dashboard' }"
+            >返回工作台</RouterLink
+          >
           <a-button :loading="saving" @click="save('draft')">存为草稿</a-button>
           <a-button type="primary" :loading="saving" @click="save('published')">发布</a-button>
         </div>
@@ -331,7 +376,13 @@ const confirmLeaveIfDirty = (next) => {
             >
               {{ uploading === 'image' ? '上传中…' : '插图' }}
             </button>
-            <input ref="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden @change="onImageChange" />
+            <input
+              ref="imageInput"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+              hidden
+              @change="onImageChange"
+            />
             <button class="tool-btn" type="button" @click="previewMode = !previewMode">
               {{ previewMode ? '编辑' : '预览' }}
             </button>
@@ -358,6 +409,22 @@ const confirmLeaveIfDirty = (next) => {
         <div class="side-panel">
           <h3 class="side-panel__title">发布设置</h3>
           <div class="field">
+            <label class="field__label">文章分类</label
+            ><a-select
+              v-model:value="form.category_id"
+              allow-clear
+              placeholder="未分类"
+              style="width: 100%"
+              ><a-select-option v-for="c in categories" :key="c.id" :value="c.id">{{
+                c.name
+              }}</a-select-option></a-select
+            >
+          </div>
+          <div class="field">
+            <label class="field__label">开放评论</label
+            ><a-switch v-model:checked="form.allow_comments" />
+          </div>
+          <div class="field">
             <label class="field__label">状态</label>
             <a-select v-model:value="form.status" style="width: 100%">
               <a-select-option value="draft">草稿（只有你能看到）</a-select-option>
@@ -370,7 +437,11 @@ const confirmLeaveIfDirty = (next) => {
           </div>
           <div class="field">
             <label class="field__label">摘要</label>
-            <a-input v-model:value="form.summary" :maxlength="500" placeholder="留空则自动截取正文开头" />
+            <a-input
+              v-model:value="form.summary"
+              :maxlength="500"
+              placeholder="留空则自动截取正文开头"
+            />
           </div>
           <div class="field">
             <label class="field__label">标签</label>
@@ -398,15 +469,27 @@ const confirmLeaveIfDirty = (next) => {
           <h3 class="side-panel__title">封面</h3>
           <div class="cover-picker">
             <div class="cover-picker__preview">
-              <CoverImage :path="form.cover_path" :seed="form.slug || form.title" :title="form.title" />
+              <CoverImage
+                :path="form.cover_path"
+                :seed="form.slug || form.title"
+                :title="form.title"
+              />
             </div>
             <div class="cover-picker__actions">
               <a-button size="small" :loading="uploading === 'cover'" @click="pickFile(coverInput)">
                 {{ form.cover_path ? '更换封面' : '上传封面' }}
               </a-button>
-              <a-button v-if="form.cover_path" size="small" danger @click="removeCover">移除</a-button>
+              <a-button v-if="form.cover_path" size="small" danger @click="removeCover"
+                >移除</a-button
+              >
             </div>
-            <input ref="coverInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden @change="onCoverChange" />
+            <input
+              ref="coverInput"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+              hidden
+              @change="onCoverChange"
+            />
             <p class="field__hint">支持 png / jpg / webp / gif / avif，最大 6 MB。</p>
           </div>
         </div>
@@ -415,7 +498,11 @@ const confirmLeaveIfDirty = (next) => {
           <div class="attach-picker">
             <div class="attach-picker__head">
               <h3 class="side-panel__title">附件（{{ form.attachments.length }}）</h3>
-              <a-button size="small" :loading="uploading === 'attach'" @click="pickFile(attachInput)">
+              <a-button
+                size="small"
+                :loading="uploading === 'attach'"
+                @click="pickFile(attachInput)"
+              >
                 上传附件
               </a-button>
             </div>
@@ -424,13 +511,25 @@ const confirmLeaveIfDirty = (next) => {
             <ul v-else class="attach-list">
               <li v-for="item in form.attachments" :key="item.path" class="attach-list__item">
                 <span class="attach-list__icon">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
                     <path d="M14 3v5h5" />
-                    <path d="M19 8.5V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V4.5A1.5 1.5 0 0 1 6.5 3H14z" />
+                    <path
+                      d="M19 8.5V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V4.5A1.5 1.5 0 0 1 6.5 3H14z"
+                    />
                   </svg>
                 </span>
                 <span>
-                  <span class="attach-list__name">{{ item.name }}</span><span class="attach-list__size">{{ formatBytes(item.size) }}</span>
+                  <span class="attach-list__name">{{ item.name }}</span
+                  ><span class="attach-list__size">{{ formatBytes(item.size) }}</span>
                 </span>
                 <button
                   class="attach-list__remove"

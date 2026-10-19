@@ -56,7 +56,9 @@ const submitPassword = async () => {
   try {
     await changePassword({ oldPassword: form.oldPassword, newPassword: form.newPassword })
     message.success(
-      hasPassword.value ? '密码已更新，下次登录请使用新密码' : '密码已设置，现在可以用邮箱密码登录了',
+      hasPassword.value
+        ? '密码已更新，下次登录请使用新密码'
+        : '密码已设置，现在可以用邮箱密码登录了',
     )
     Object.assign(form, { oldPassword: '', newPassword: '', confirm: '' })
     await load()
@@ -75,7 +77,7 @@ const submitPassword = async () => {
 const startBind = async () => {
   bindBusy.value = true
   try {
-    const { authorizeUrl, state } = await fetchGithubBindUrl()
+    const { authorize_url: authorizeUrl, state } = await fetchGithubBindUrl()
     rememberOAuthIntent(state, 'bind')
     window.location.href = authorizeUrl
   } catch (e) {
@@ -124,8 +126,12 @@ const confirmUnbind = () => {
           </div>
         </div>
         <div class="side-card__facts">
-          <div class="kv"><span>角色</span><strong>{{ user?.role || 'AUTHOR' }}</strong></div>
-          <div class="kv"><span>密码</span><strong>{{ hasPassword ? '已设置' : '未设置' }}</strong></div>
+          <div class="kv">
+            <span>角色</span><strong>{{ user?.role || 'AUTHOR' }}</strong>
+          </div>
+          <div class="kv">
+            <span>密码</span><strong>{{ hasPassword ? '已设置' : '未设置' }}</strong>
+          </div>
         </div>
         <RouterLink class="btn btn--ghost btn--sm" :to="{ name: 'Dashboard' }">回工作台</RouterLink>
       </div>
@@ -139,14 +145,25 @@ const confirmUnbind = () => {
         <ul class="identity-list">
           <li class="identity-item">
             <span class="identity-item__icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
                 <rect x="3" y="5" width="18" height="14" rx="2.5" />
                 <path d="M3.5 7l8.5 6 8.5-6" />
               </svg>
             </span>
             <span class="identity-item__main">
               <span class="identity-item__name">邮箱密码</span>
-              <span class="identity-item__meta">{{ hasPassword ? user?.email : '未设置密码' }}</span>
+              <span class="identity-item__meta">{{
+                hasPassword ? user?.email : '未设置密码'
+              }}</span>
             </span>
             <span class="badge" :class="hasPassword ? 'badge--ok' : 'badge--draft'">
               {{ hasPassword ? '已启用' : '未启用' }}
@@ -155,7 +172,13 @@ const confirmUnbind = () => {
 
           <li class="identity-item">
             <span class="identity-item__icon">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
                 <path
                   d="M12 .5C5.37.5 0 5.78 0 12.29c0 5.21 3.44 9.63 8.21 11.19.6.11.82-.25.82-.56v-2.17c-3.34.71-4.04-1.58-4.04-1.58-.55-1.36-1.34-1.72-1.34-1.72-1.09-.73.08-.72.08-.72 1.2.08 1.84 1.22 1.84 1.22 1.07 1.8 2.81 1.28 3.5.98.11-.77.42-1.28.76-1.58-2.67-.3-5.47-1.31-5.47-5.84 0-1.29.47-2.34 1.23-3.17-.12-.3-.53-1.5.12-3.12 0 0 1.01-.32 3.3 1.21a11.6 11.6 0 0 1 6.01 0c2.29-1.53 3.3-1.21 3.3-1.21.65 1.62.24 2.82.12 3.12.77.83 1.23 1.88 1.23 3.17 0 4.54-2.81 5.53-5.49 5.82.43.37.81 1.1.81 2.22v3.29c0 .31.21.68.83.56A12.02 12.02 0 0 0 24 12.29C24 5.78 18.63.5 12 .5z"
                 />
@@ -226,7 +249,9 @@ const confirmUnbind = () => {
               maxlength="72"
               required
             />
-            <span class="field__hint">上限 72 位来自 BCrypt 的算法限制，更长的部分会被静默截断。</span>
+            <span class="field__hint"
+              >上限 72 位来自 BCrypt 的算法限制，更长的部分会被静默截断。</span
+            >
           </div>
           <div class="field">
             <label class="field__label">确认新密码 <span class="field__req">*</span></label>

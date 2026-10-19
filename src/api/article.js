@@ -5,7 +5,7 @@ import request from './request'
  * 后端返回的是 { list, total, page, size, total_pages }（Jackson 的 SNAKE_CASE 策略产物），
  * 这里收敛成 rows / totalPages，视图层只认这一种。
  */
-function toPaged(raw) {
+export function toPaged(raw) {
   const rows = raw?.list ?? []
   return {
     rows,
@@ -25,6 +25,7 @@ export async function fetchPublishedArticles(params = {}) {
     params: {
       keyword: params.keyword || undefined,
       tag: params.tag || undefined,
+      category: params.category || undefined,
       featuredOnly: params.featuredOnly ? true : undefined,
       page: params.page || 1,
       size: params.pageSize || 6,
@@ -46,7 +47,10 @@ export async function fetchArticleBySlug(slug) {
 export async function fetchRelated(slug, limit = 3) {
   if (!slug) return []
   try {
-    return (await request.get(`/articles/${encodeURIComponent(slug)}/related`, { params: { limit } })) || []
+    return (
+      (await request.get(`/articles/${encodeURIComponent(slug)}/related`, { params: { limit } })) ||
+      []
+    )
   } catch {
     return []
   }
@@ -72,11 +76,15 @@ export async function fetchNeighbours(slug) {
  */
 export async function fetchMyArticles() {
   const pageSize = 50
-  const first = toPaged(await request.get('/author/articles', { params: { page: 1, size: pageSize } }))
+  const first = toPaged(
+    await request.get('/author/articles', { params: { page: 1, size: pageSize } }),
+  )
   const all = [...first.rows]
   const maxPages = Math.min(first.totalPages, 20)
   for (let page = 2; page <= maxPages; page++) {
-    const next = toPaged(await request.get('/author/articles', { params: { page, size: pageSize } }))
+    const next = toPaged(
+      await request.get('/author/articles', { params: { page, size: pageSize } }),
+    )
     all.push(...next.rows)
     if (next.rows.length < pageSize) break
   }
@@ -85,6 +93,12 @@ export async function fetchMyArticles() {
 
 export function fetchMyArticleById(id) {
   return request.get(`/author/articles/${id}`)
+}
+
+export async function fetchMyArticlePage(params = {}) {
+  return toPaged(
+    await request.get('/author/articles', { params: { page: 1, size: 12, ...params } }),
+  )
 }
 
 export function createArticle(payload) {

@@ -1,167 +1,207 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchPublishedArticles } from '@/api/article'
-import { fetchTagCounts } from '@/api/tag'
+import SiteSidebar from '@/components/SiteSidebar.vue'
 import ArticleCard from '@/components/ArticleCard.vue'
 import PageState from '@/components/PageState.vue'
-
-const route = useRoute()
-const router = useRouter()
-
-const loading = ref(true)
-const error = ref('')
-const paged = ref({ rows: [], total: 0, page: 1, totalPages: 1 })
-const tags = ref([])
-
-const keywordInput = ref(String(route.query.q || ''))
-
-const query = computed(() => ({
-  q: String(route.query.q || ''),
-  tag: String(route.query.tag || ''),
-  page: Math.max(1, Number(route.query.page) || 1),
-}))
-
-const load = async () => {
+import SearchResultCard from '@/components/SearchResultCard.vue'
+import ArticleSearchForm from '@/components/ArticleSearchForm.vue'
+import AppIcon from '@/components/AppIcon.vue'
+import { useSiteSettings } from '@/composables/useSiteSettings'
+const { site } = useSiteSettings()
+const route = useRoute(),
+  router = useRouter(),
+  loading = ref(true),
+  error = ref(''),
+  keyword = ref('')
+const paged = ref({ rows: [], total: 0, totalPages: 1 }),
+  page = computed(() => Math.max(1, Number(route.query.page) || 1))
+const isSearch = computed(() => Boolean(String(route.query.q || '').trim()))
+let generation = 0
+async function load() {
+  const current = ++generation
   loading.value = true
   error.value = ''
+  keyword.value = String(route.query.q || '')
   try {
-    const [page, counts] = await Promise.all([
-      fetchPublishedArticles({
-        keyword: query.value.q,
-        tag: query.value.tag,
-        page: query.value.page,
-        pageSize: 9,
-      }),
-      fetchTagCounts().catch(() => []),
-    ])
-    paged.value = page
-    tags.value = counts
+    const r = await fetchPublishedArticles({
+      page: page.value,
+      pageSize: 9,
+      keyword: keyword.value,
+      category: route.query.category,
+      tag: route.query.tag,
+    })
+    if (current === generation) paged.value = r
   } catch (e) {
-    error.value = e?.message || '加载失败'
+    if (current === generation) error.value = e.message
   } finally {
-    loading.value = false
+    if (current === generation) loading.value = false
   }
 }
-
-onMounted(load)
-watch(query, load)
-
-const applySearch = () => {
+watch(() => route.fullPath, load, { immediate: true })
+const search = () =>
   router.push({
     name: 'ArticleList',
-    query: { ...route.query, q: keywordInput.value.trim() || undefined, page: undefined },
+    query: { ...route.query, q: keyword.value.trim() || undefined, page: undefined },
   })
-}
-
-const goPage = (page) => {
-  if (page < 1 || page > paged.value.totalPages || page === query.value.page) return
-  router.push({ name: 'ArticleList', query: { ...route.query, page: page > 1 ? page : undefined } })
-}
-
-/** 页码条：当前页前后各 1 页，其余用省略号 */
-const pages = computed(() => {
-  const total = paged.value.totalPages
-  const current = query.value.page
-  const out = []
-  for (let p = 1; p <= total; p++) {
-    if (p === 1 || p === total || Math.abs(p - current) <= 1) {
-      out.push(p)
-    } else if (out[out.length - 1] !== '…') {
-      out.push('…')
-    }
-  }
-  return out
-})
-
-const clearFilters = () => router.push({ name: 'ArticleList' })
+const go = (p) => router.push({ name: 'ArticleList', query: { ...route.query, page: p } })
 </script>
-
 <template>
-  <div class="container section">
-    <header class="page-head">
-      <h1 class="page-head__title">文章</h1>
-      <p class="page-head__sub">
-        共 {{ paged.total }} 篇<template v-if="query.tag"> · 标签「{{ query.tag }}」</template
-        ><template v-if="query.q"> · 关键词「{{ query.q }}」</template>
-      </p>
-    </header>
-
-    <div class="toolbar">
-      <form class="toolbar__search" role="search" @submit.prevent="applySearch">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="M20 20l-3.6-3.6" />
-        </svg>
-        <input v-model="keywordInput" type="search" placeholder="搜索标题、摘要或正文…" aria-label="搜索文章" />
+  <div class="journal-grid" :class="{ 'search-results-layout': isSearch }">
+    <SiteSidebar />
+    <div class="journal-feed">
+      <div v-if="isSearch && site.announcement" class="search-announcement">
+        <AppIcon name="bell" :size="21" />
+        <p>{{ site.announcement }}</p>
+      </div>
+      <section v-if="isSearch" class="paper mobile-result-search" aria-label="重新搜索">
+        <ArticleSearchForm />
+      </section>
+      <form v-if="!isSearch" class="paper search-form" @submit.prevent="search">
+        <input
+          v-model="keyword"
+          aria-label="搜索文章关键词"
+          placeholder="搜索文章，发现一点灵感…"
+        /><button class="btn btn--primary">搜索</button>
       </form>
-      <div class="toolbar__filters toolbar__filters--scroll">
-        <button
-          class="filter-chip"
-          :class="{ 'filter-chip--ghost': !query.tag }"
-          type="button"
-          @click="clearFilters"
-        >
-          全部
-        </button>
-        <button
-          v-for="tag in tags"
-          :key="tag.tag"
-          class="filter-chip"
-          :class="{ 'filter-chip--ghost': query.tag !== tag.tag }"
-          type="button"
-          @click="router.push({ name: 'ArticleList', query: { tag: tag.tag } })"
-        >
-          {{ tag.tag }}
-          <span>{{ tag.article_count }}</span>
-        </button>
+      <div v-if="isSearch" class="search-results-heading">
+        <h1><AppIcon name="leaf" :size="18" />发现</h1>
+        <span role="status">{{
+          loading ? '正在搜索…' : `“${keyword}” · ${paged.total} 篇文章`
+        }}</span>
+        <RouterLink to="/articles">清除搜索</RouterLink>
+      </div>
+      <div v-else class="section-heading">
+        <h2>
+          全部文章 <small>{{ paged.total }} 篇</small>
+        </h2>
+        <RouterLink v-if="route.query.category || route.query.tag || route.query.q" to="/articles"
+          >清除筛选 ×</RouterLink
+        ><RouterLink v-else to="/categories">按分类浏览 →</RouterLink>
+      </div>
+      <div v-if="route.query.category || route.query.tag" class="filter-caption">
+        正在浏览：{{ route.query.tag ? '# ' + route.query.tag : route.query.category }}
+      </div>
+      <PageState
+        :loading="loading"
+        :error="error"
+        :empty="!paged.rows.length"
+        empty-text="没有找到匹配的文章，试试其他关键词。"
+        ><template #action><button class="btn" @click="load">重新加载</button></template>
+        <div v-if="isSearch" class="search-results-list" aria-label="搜索结果">
+          <SearchResultCard v-for="a in paged.rows" :key="a.id" :article="a" />
+        </div>
+        <div v-else class="journal-cards">
+          <ArticleCard v-for="a in paged.rows" :key="a.id" :article="a" /></div
+      ></PageState>
+      <div v-if="!loading && !error && paged.totalPages > 1" class="pager">
+        <button :disabled="page <= 1" @click="go(page - 1)">← 上一页</button
+        ><span>{{ page }} / {{ paged.totalPages }}</span
+        ><button :disabled="page >= paged.totalPages" @click="go(page + 1)">下一页 →</button>
       </div>
     </div>
-
-    <PageState
-      :loading="loading"
-      :error="error"
-      :empty="!paged.rows.length"
-      empty-text="没有匹配的文章，换个关键词或标签试试"
-    >
-      <template #action>
-        <button class="btn btn--primary" type="button" @click="clearFilters">清除筛选</button>
-      </template>
-
-      <div class="card-grid">
-        <ArticleCard v-for="article in paged.rows" :key="article.id" :article="article" />
-      </div>
-
-      <nav v-if="paged.totalPages > 1" class="pagination" aria-label="分页">
-        <button
-          class="pagination__nav"
-          type="button"
-          :disabled="query.page <= 1"
-          @click="goPage(query.page - 1)"
-        >
-          上一页
-        </button>
-        <template v-for="(p, i) in pages" :key="`${p}-${i}`">
-          <span v-if="p === '…'" class="pagination__gap">…</span>
-          <button
-            v-else
-            class="pagination__page"
-            :class="{ 'is-on': p === query.page }"
-            type="button"
-            @click="goPage(p)"
-          >
-            {{ p }}
-          </button>
-        </template>
-        <button
-          class="pagination__nav"
-          type="button"
-          :disabled="query.page >= paged.totalPages"
-          @click="goPage(query.page + 1)"
-        >
-          下一页
-        </button>
-      </nav>
-    </PageState>
   </div>
 </template>
+
+<style scoped>
+.search-results-layout {
+  max-width: 1280px;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 60px;
+}
+.search-announcement {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 20px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  margin-bottom: 36px;
+  color: var(--text-soft);
+}
+.search-announcement svg {
+  color: #ff7658;
+}
+.search-announcement p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.search-results-heading {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  border-bottom: 1px dashed var(--border-strong);
+  padding: 0 0 14px;
+  margin-bottom: 38px;
+  flex-wrap: wrap;
+}
+.search-results-heading h1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  color: var(--text-soft);
+  font-weight: 500;
+  margin: 0;
+}
+.search-results-heading h1 svg {
+  color: #93bf4e;
+}
+.search-results-heading > span {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+}
+.search-results-heading > a {
+  font-size: 12px;
+  color: var(--accent);
+}
+.search-results-list {
+  display: grid;
+  gap: 38px;
+}
+.mobile-result-search {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .search-results-layout {
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 26px;
+  }
+}
+@media (max-width: 850px) {
+  .search-results-layout {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 800px;
+  }
+  .mobile-result-search {
+    display: block;
+    padding: 15px;
+    margin-bottom: 25px;
+  }
+}
+@media (max-width: 640px) {
+  .search-announcement {
+    padding: 15px;
+    margin-bottom: 20px;
+    gap: 12px;
+  }
+  .search-announcement p {
+    font-size: 12px;
+  }
+  .search-results-list {
+    gap: 24px;
+  }
+  .search-results-heading {
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .search-results-heading > span {
+    max-width: 65%;
+    font-size: 11px;
+  }
+}
+</style>

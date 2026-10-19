@@ -5,10 +5,12 @@
 
 /* ------------------------------- 设计令牌 ------------------------------- */
 :root {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
-    'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono',
-    'Courier New', monospace;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Noto Sans SC', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'Courier New',
+    monospace;
 
   --radius-sm: 6px;
   --radius: 10px;
@@ -115,7 +117,9 @@ body {
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  transition: background-color 0.25s var(--ease), color 0.25s var(--ease);
+  transition:
+    background-color 0.25s var(--ease),
+    color 0.25s var(--ease);
 }
 
 h1,
@@ -203,8 +207,11 @@ kbd {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: transform 0.12s var(--ease), background-color 0.18s var(--ease),
-    border-color 0.18s var(--ease), opacity 0.18s var(--ease);
+  transition:
+    transform 0.12s var(--ease),
+    background-color 0.18s var(--ease),
+    border-color 0.18s var(--ease),
+    opacity 0.18s var(--ease);
 }
 
 .btn:active:not(:disabled) {
@@ -278,7 +285,9 @@ html[data-theme='dark'] .btn--primary {
   background: transparent;
   color: var(--text-soft);
   cursor: pointer;
-  transition: background-color 0.18s var(--ease), color 0.18s var(--ease);
+  transition:
+    background-color 0.18s var(--ease),
+    color 0.18s var(--ease);
 }
 
 .icon-btn:hover {
@@ -471,7 +480,9 @@ html[data-theme='dark'] .btn--primary {
   color: var(--text-soft);
   font-size: 13px;
   font-weight: 500;
-  transition: border-color 0.18s var(--ease), color 0.18s var(--ease),
+  transition:
+    border-color 0.18s var(--ease),
+    color 0.18s var(--ease),
     background-color 0.18s var(--ease);
 }
 
@@ -553,7 +564,9 @@ html[data-theme='dark'] .btn--primary {
   font-weight: 600;
   cursor: pointer;
   font-variant-numeric: tabular-nums;
-  transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease);
+  transition:
+    background-color 0.16s var(--ease),
+    border-color 0.16s var(--ease);
 }
 
 .pagination__page:hover:not(.is-active),
@@ -624,7 +637,9 @@ html[data-theme='dark'] .pagination__page.is-active {
   border-radius: var(--radius-sm);
   background: var(--bg);
   font-size: 14px;
-  transition: border-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
+  transition:
+    border-color 0.16s var(--ease),
+    box-shadow 0.16s var(--ease);
 }
 
 .field input:focus,
@@ -730,7 +745,9 @@ input[type='color'] {
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.16s var(--ease), color 0.16s var(--ease);
+  transition:
+    background-color 0.16s var(--ease),
+    color 0.16s var(--ease);
 }
 
 .tabs__item:hover {
@@ -896,7 +913,11 @@ input[type='color'] {
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #22d3ee));
+  background: linear-gradient(
+    135deg,
+    var(--accent),
+    color-mix(in srgb, var(--accent) 55%, #22d3ee)
+  );
   color: #fff;
   flex: none;
 }
@@ -936,7 +957,9 @@ input[type='color'] {
   color: var(--text-soft);
   font-size: 14px;
   font-weight: 600;
-  transition: background-color 0.16s var(--ease), color 0.16s var(--ease);
+  transition:
+    background-color 0.16s var(--ease),
+    color 0.16s var(--ease);
 }
 
 .site-nav__link:hover {
@@ -966,7 +989,9 @@ input[type='color'] {
   border-radius: 999px;
   background: var(--bg-soft);
   color: var(--text-faint);
-  transition: border-color 0.16s var(--ease), width 0.22s var(--ease);
+  transition:
+    border-color 0.16s var(--ease),
+    width 0.22s var(--ease);
 }
 
 .header-search:focus-within {
@@ -1009,7 +1034,11 @@ input[type='color'] {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 50%, #f472b6));
+  background: linear-gradient(
+    135deg,
+    var(--accent),
+    color-mix(in srgb, var(--accent) 50%, #f472b6)
+  );
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -1254,7 +1283,9 @@ input[type='color'] {
   border-radius: var(--radius-lg);
   background: var(--bg-elev);
   overflow: hidden;
-  transition: transform 0.2s var(--ease), border-color 0.2s var(--ease),
+  transition:
+    transform 0.2s var(--ease),
+    border-color 0.2s var(--ease),
     box-shadow 0.2s var(--ease);
 }
 
@@ -1313,7 +1344,8 @@ input[type='color'] {
 .cover-fallback__grid {
   position: absolute;
   inset: 0;
-  background-image: linear-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.14) 1px, transparent 1px);
   background-size: 26px 26px;
   opacity: 0.55;
@@ -1486,7 +1518,11 @@ input[type='color'] {
   font-size: clamp(38px, 5.4vw, 60px);
   letter-spacing: -0.035em;
   line-height: 1.06;
-  background: linear-gradient(120deg, var(--text), color-mix(in srgb, var(--accent) 78%, var(--text)));
+  background: linear-gradient(
+    120deg,
+    var(--text),
+    color-mix(in srgb, var(--accent) 78%, var(--text))
+  );
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -1548,7 +1584,9 @@ input[type='color'] {
   background: var(--bg-elev);
   overflow: hidden;
   box-shadow: var(--shadow);
-  transition: transform 0.22s var(--ease), box-shadow 0.22s var(--ease);
+  transition:
+    transform 0.22s var(--ease),
+    box-shadow 0.22s var(--ease);
 }
 
 .hero__feature:hover {
@@ -1854,7 +1892,11 @@ input[type='color'] {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 50%, #f472b6));
+  background: linear-gradient(
+    135deg,
+    var(--accent),
+    color-mix(in srgb, var(--accent) 50%, #f472b6)
+  );
   color: #fff;
   font-size: 17px;
   font-weight: 700;
@@ -1893,7 +1935,9 @@ input[type='color'] {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--bg-elev);
-  transition: border-color 0.18s var(--ease), transform 0.18s var(--ease);
+  transition:
+    border-color 0.18s var(--ease),
+    transform 0.18s var(--ease);
 }
 
 .article-nav__item:hover {
@@ -2159,11 +2203,17 @@ input[type='color'] {
   padding: calc(7px * var(--bubble-scale, 1)) calc(14px * var(--bubble-scale, 1));
   border: 1px solid color-mix(in srgb, var(--bubble-color) 42%, var(--border));
   border-radius: 999px;
-  background: color-mix(in srgb, var(--bubble-color) calc(var(--bubble-alpha, 0.12) * 100%), transparent);
+  background: color-mix(
+    in srgb,
+    var(--bubble-color) calc(var(--bubble-alpha, 0.12) * 100%),
+    transparent
+  );
   color: var(--text);
   font-size: calc(13px * var(--bubble-scale, 1));
   font-weight: 600;
-  transition: transform 0.16s var(--ease), border-color 0.16s var(--ease);
+  transition:
+    transform 0.16s var(--ease),
+    border-color 0.16s var(--ease);
 }
 
 .tag-bubble:hover {
@@ -2288,7 +2338,11 @@ input[type='color'] {
   width: 76px;
   height: 76px;
   border-radius: 22px;
-  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 50%, #22d3ee));
+  background: linear-gradient(
+    135deg,
+    var(--accent),
+    color-mix(in srgb, var(--accent) 50%, #22d3ee)
+  );
   color: #fff;
   font-size: 30px;
   font-weight: 750;
@@ -2710,7 +2764,9 @@ input[type='color'] {
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.16s var(--ease), color 0.16s var(--ease);
+  transition:
+    border-color 0.16s var(--ease),
+    color 0.16s var(--ease);
 }
 
 .tool-btn:hover {
@@ -3301,7 +3357,9 @@ input[type='color'] {
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: color 0.16s var(--ease), border-color 0.16s var(--ease);
+  transition:
+    color 0.16s var(--ease),
+    border-color 0.16s var(--ease);
 }
 
 .code-block__copy:hover {

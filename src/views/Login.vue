@@ -25,13 +25,18 @@ const ok = ref('')
 const githubEnabled = ref(false)
 const githubBusy = ref(false)
 
-const redirectTo = computed(() => String(route.query.redirect || '/admin/dashboard'))
+const redirectTo = computed(() => {
+  const requested = String(route.query.redirect || '')
+  if (requested.startsWith('/') && !requested.startsWith('//')) return requested
+  return ['ADMIN', 'AUTHOR'].includes(store.state.user?.role)
+    ? '/admin/dashboard'
+    : '/admin/account'
+})
 
 onMounted(async () => {
   githubEnabled.value = Boolean(await fetchGithubEnabled())
   if (store.state.unavailable) {
-    error.value =
-      '连不上后端服务：请先在 blog-backend 目录执行 mvn spring-boot:run（默认 8080 端口），然后刷新本页。'
+    error.value = '暂时无法连接服务，请稍后重试。'
   }
 })
 
@@ -40,7 +45,7 @@ const startGithub = async () => {
   githubBusy.value = true
   error.value = ''
   try {
-    const { authorizeUrl, state } = await fetchGithubAuthorizeUrl()
+    const { authorize_url: authorizeUrl, state } = await fetchGithubAuthorizeUrl()
     // 记下这次跳转是「登录」以及登录后要去哪 —— GitHub OAuth App 只允许一个回调地址，
     // 登录与绑定会落到同一个页面，页面靠这份记录分辨
     rememberOAuthIntent(state, 'login', redirectTo.value)
@@ -65,7 +70,10 @@ const submit = async () => {
   busy.value = true
   try {
     if (tab.value === 'login') {
-      const data = await store.login({ email: form.value.email.trim(), password: form.value.password })
+      const data = await store.login({
+        email: form.value.email.trim(),
+        password: form.value.password,
+      })
       message.success(`欢迎回来，${data.user?.nickname || '作者'}`)
     } else {
       if (form.value.password !== form.value.confirm) {
@@ -94,10 +102,10 @@ const submit = async () => {
   <div class="container section login-page">
     <div class="login-card">
       <div class="login-card__head">
-        <span class="hero__eyebrow">作者入口</span>
+        <span class="hero__eyebrow">很高兴再次遇见你</span>
         <h1>登录 {{ site.site_name }}</h1>
         <p class="login-card__sub">
-          登录后可以写作、上传图片与附件、管理标签和站点信息。访客浏览文章不需要登录。
+          登录后留下你的想法，与文字背后的人交流。作者也可以在这里进入创作空间。
         </p>
       </div>
 
@@ -139,7 +147,7 @@ const submit = async () => {
           <a-input
             v-model:value="form.email"
             type="email"
-            placeholder="admin@devlog.local"
+            placeholder="你的邮箱地址"
             autocomplete="username"
           />
         </a-form-item>
@@ -160,7 +168,7 @@ const submit = async () => {
             { required: true, message: '请输入密码' },
             { min: 8, message: '密码至少 8 位' },
           ]"
-          :extra="tab === 'register' ? '8 到 72 位，上限来自 BCrypt 的算法限制' : undefined"
+          :extra="tab === 'register' ? '请设置 8 到 72 位密码' : undefined"
         >
           <a-input-password
             v-model:value="form.password"
@@ -175,7 +183,11 @@ const submit = async () => {
           name="confirm"
           :rules="[{ required: true, message: '请再输一次密码' }]"
         >
-          <a-input-password v-model:value="form.confirm" placeholder="再输一次" autocomplete="new-password" />
+          <a-input-password
+            v-model:value="form.confirm"
+            placeholder="再输一次"
+            autocomplete="new-password"
+          />
         </a-form-item>
 
         <a-button type="primary" html-type="submit" size="large" block :loading="busy">
@@ -185,12 +197,7 @@ const submit = async () => {
 
       <template v-if="githubEnabled">
         <div class="login-divider"><span>或</span></div>
-        <button
-          class="github-btn"
-          type="button"
-          :disabled="githubBusy"
-          @click="startGithub"
-        >
+        <button class="github-btn" type="button" :disabled="githubBusy" @click="startGithub">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path
               d="M12 .5C5.37.5 0 5.78 0 12.29c0 5.21 3.44 9.63 8.21 11.19.6.11.82-.25.82-.56v-2.17c-3.34.71-4.04-1.58-4.04-1.58-.55-1.36-1.34-1.72-1.34-1.72-1.09-.73.08-.72.08-.72 1.2.08 1.84 1.22 1.84 1.22 1.07 1.8 2.81 1.28 3.5.98.11-.77.42-1.28.76-1.58-2.67-.3-5.47-1.31-5.47-5.84 0-1.29.47-2.34 1.23-3.17-.12-.3-.53-1.5.12-3.12 0 0 1.01-.32 3.3 1.21a11.6 11.6 0 0 1 6.01 0c2.29-1.53 3.3-1.21 3.3-1.21.65 1.62.24 2.82.12 3.12.77.83 1.23 1.88 1.23 3.17 0 4.54-2.81 5.53-5.49 5.82.43.37.81 1.1.81 2.22v3.29c0 .31.21.68.83.56A12.02 12.02 0 0 0 24 12.29C24 5.78 18.63.5 12 .5z"
@@ -201,28 +208,16 @@ const submit = async () => {
       </template>
 
       <div class="login-card__foot">
-        <span class="login-card__note">
-          登录态存在浏览器本地，令牌过期会自动跳回本页
-        </span>
+        <span class="login-card__note"> 记录生活，也期待你的回响。 </span>
         <RouterLink class="link-inline" :to="{ name: 'Home' }">先去逛逛文章</RouterLink>
       </div>
     </div>
 
     <aside class="login-aside">
-      <h2>这个站点怎么搭的</h2>
-      <p>三个模块各自独立，前端不碰数据库，后端不管界面：</p>
-      <ul>
-        <li><strong>blog-frontend</strong> —— Vue 3 + Vite + Ant Design Vue</li>
-        <li><strong>blog-backend</strong> —— Spring Boot 3.2 + MyBatis-Plus</li>
-        <li><strong>blog-database</strong> —— MySQL 8 的表结构与初始数据</li>
-      </ul>
-      <p>
-        初始账号是 <code>admin@devlog.local</code>，密码 <code>admin123</code>，
-        由 <code>blog-database/02_seed.sql</code> 灌入。
-      </p>
-      <p class="login-aside__note">
-        这个默认密码只是为了让本地第一次就能登进来，换成真实环境请立刻改掉。
-      </p>
+      <span class="eyebrow">A QUIET CORNER OF THE WORLD</span>
+      <h2>把日子写成诗，<br />把相遇留在这里。</h2>
+      <p>关于技术的探索，关于生活的碎片，<br />还有那些细小却值得珍藏的瞬间。</p>
+      <p class="login-aside__note">不必赶路，先读一篇喜欢的文章。</p>
     </aside>
   </div>
 </template>
@@ -257,7 +252,9 @@ const submit = async () => {
   color: var(--text, #12141a);
   font-size: 14px;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
 .github-btn:hover:not(:disabled) {
   border-color: var(--accent, #5145e5);

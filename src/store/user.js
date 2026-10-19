@@ -1,11 +1,5 @@
 import { computed, reactive } from 'vue'
-import {
-  fetchMe,
-  logout as logoutApi,
-  signIn,
-  signInWithGithub,
-  signUp,
-} from '@/api/auth'
+import { fetchMe, logout as logoutApi, signIn, signInWithGithub, signUp } from '@/api/auth'
 import { getToken, setToken } from '@/api/request'
 
 /**

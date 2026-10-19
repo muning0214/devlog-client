@@ -2,6 +2,10 @@
 import { computed } from 'vue'
 import { theme as antdTheme } from 'ant-design-vue'
 import { useTheme } from '@/composables/useTheme'
+import { ensureSiteSettingsLoaded } from '@/composables/useSiteSettings'
+import { useUserStore } from '@/store/user'
+ensureSiteSettingsLoaded()
+useUserStore().ensureLoaded()
 
 const { isDark } = useTheme()
 
@@ -13,9 +17,9 @@ const { isDark } = useTheme()
 const themeConfig = computed(() => ({
   algorithm: isDark.value ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
   token: {
-    colorPrimary: '#5145e5',
-    colorInfo: '#5145e5',
-    colorLink: isDark.value ? '#b3b4ff' : '#4338ca',
+    colorPrimary: '#288c82',
+    colorInfo: '#288c82',
+    colorLink: isDark.value ? '#7ad6ca' : '#288c82',
     borderRadius: 8,
     fontFamily:
       "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', Roboto, Helvetica, Arial, sans-serif",

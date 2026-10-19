@@ -1,0 +1,44 @@
+process.chdir(require('node:path').resolve(__dirname, '../..'));
+require('node:fs').mkdirSync('.artifacts', { recursive: true });
+const {chromium}=require('../node_modules/@playwright/test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const waitSearch=(page,keyword)=>page.waitForFunction(q=>new URL(location.href).searchParams.get('q')===q && document.querySelector('.search-results-heading [role="status"]')?.textContent.includes(`“${q}”`),keyword);
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined});
+ let checks=0;const errors=[];
+ try{
+  const page=await browser.newPage({viewport:{width:1440,height:1000}});
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:5174');await page.waitForLoadState('networkidle');
+  await page.getByLabel('侧栏搜索文章',{exact:true}).fill('的');
+  await page.getByLabel('侧栏搜索文章',{exact:true}).press('Enter');
+  await page.waitForURL('**/articles?q=*');await page.waitForLoadState('networkidle');
+  await waitSearch(page,'的');
+  const cards=page.locator('.search-result-card');assert.ok(await cards.count()>=2,'Real search must return multiple published records');checks++;
+  const positions=await cards.evaluateAll(els=>els.slice(0,2).map(e=>({text:e.querySelector('.search-result-body').getBoundingClientRect().x,image:e.querySelector('.search-result-cover').getBoundingClientRect().x})));
+  assert.ok(positions[0].text<positions[0].image&&positions[1].text>positions[1].image,'Cards alternate on desktop');checks++;
+  await page.waitForFunction(()=>scrollY>200);checks++;
+  await page.screenshot({path:'.artifacts/search-desktop.png'});
+  await cards.first().locator('h2 a').click();await page.waitForURL('**/article/**');await page.goBack();await page.waitForLoadState('networkidle');
+  assert.equal(await page.getByLabel('侧栏搜索文章',{exact:true}).inputValue(),'的');checks++;
+  await page.getByRole('link',{name:'清除搜索',exact:true}).click();await page.waitForLoadState('networkidle');assert.equal(await cards.count(),0);checks++;
+  await page.getByRole('button',{name:'搜索文章',exact:true}).click();await page.getByLabel('搜索关键词',{exact:true}).fill('Markdown');
+  await page.getByLabel('搜索关键词',{exact:true}).press('Enter');await page.waitForLoadState('networkidle');
+  await waitSearch(page,'Markdown');
+  assert.ok(await cards.count()>0);await page.locator('.ant-modal').waitFor({state:'hidden'});checks++;
+  await page.getByLabel('侧栏搜索文章',{exact:true}).fill('unmatchedsearch179231xyz');await page.getByLabel('侧栏搜索文章',{exact:true}).press('Enter');await page.waitForLoadState('networkidle');
+  await waitSearch(page,'unmatchedsearch179231xyz');
+  assert.ok((await page.locator('body').innerText()).includes('没有找到匹配的文章'));checks++;
+  await page.goto('http://127.0.0.1:5174/articles?q=Markdown');await page.waitForLoadState('networkidle');
+  await page.emulateMedia({reducedMotion:'reduce'});await page.getByRole('button',{name:'切换深色',exact:true}).click();await page.screenshot({path:'.artifacts/search-dark.png'});checks++;
+  const phone=await browser.newPage({viewport:{width:390,height:844},isMobile:true});phone.on('pageerror',e=>errors.push(e.message));
+  await phone.goto('http://127.0.0.1:5174/articles?q=Markdown');await phone.waitForLoadState('networkidle');
+  assert.ok(await phone.getByLabel('搜索文章关键词',{exact:true}).isVisible());checks++;
+  assert.equal(await phone.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);checks++;
+  await phone.screenshot({path:'.artifacts/search-mobile.png',fullPage:true});
+  await phone.getByLabel('搜索文章关键词',{exact:true}).fill('的');await phone.getByLabel('搜索文章关键词',{exact:true}).press('Enter');await waitSearch(phone,'的');assert.ok(await phone.locator('.search-result-card').count()>=2);checks++;
+  assert.deepEqual(errors,[]);checks++;
+  fs.writeFileSync('.artifacts/search-results.json',JSON.stringify({checks,errors},null,2));console.log(`${checks} search checks passed`);
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e.stack);process.exitCode=1});

@@ -1,426 +1,173 @@
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, ref, watch } from 'vue'
 import { Modal, message } from 'ant-design-vue'
-import { deleteArticle, fetchMyArticles, fetchPublishedArticles } from '@/api/article'
-import {
-  createTag,
-  deleteTag,
-  fetchAuthorTags,
-  fetchTagCounts,
-  updateTag,
-} from '@/api/tag'
-import { fetchSettings, saveSettings } from '@/api/settings'
-import { useSiteSettings } from '@/composables/useSiteSettings'
-import { useDocumentTitle } from '@/composables/useDocumentTitle'
-import ArticleRow from '@/components/ArticleRow.vue'
+import { fetchMyArticlePage, deleteArticle } from '@/api/article'
+import { fetchAuthorStatistics } from '@/api/community'
+import { useUserStore } from '@/store/user'
+import { formatDateShort } from '@/utils/format'
 import PageState from '@/components/PageState.vue'
-import { formatCount } from '@/utils/format'
-
-const { site, reload: reloadSite } = useSiteSettings()
-useDocumentTitle(computed(() => `工作台 · ${site.value.site_name}`))
-
-const activeTab = ref('articles')
-const loading = ref(true)
-const error = ref('')
-const mine = ref([])
-const publishedTotal = ref(0)
-const tagCounts = ref({})
-const tags = ref([])
-
-const stats = computed(() => {
-  const drafts = mine.value.filter((a) => a.status === 'draft').length
-  const views = mine.value.reduce((sum, a) => sum + (a.views || 0), 0)
-  return {
-    total: publishedTotal.value,
-    mineCount: mine.value.length,
-    drafts,
-    views,
-    tags: tags.value.length,
-  }
-})
-
-const load = async () => {
+import AppIcon from '@/components/AppIcon.vue'
+const store = useUserStore(),
+  keyword = ref(''),
+  search = ref(''),
+  status = ref(''),
+  page = ref(1),
+  rows = ref([]),
+  total = ref(0),
+  pages = ref(1),
+  loading = ref(true),
+  error = ref(''),
+  stats = ref({})
+const greeting = computed(() => `${store.state.user?.nickname || '作者'}，今天也写点什么吧。`)
+let generation = 0
+async function load() {
+  const current = ++generation
   loading.value = true
   error.value = ''
   try {
-    const [myList, page, tagList, counts] = await Promise.all([
-      fetchMyArticles(),
-      fetchPublishedArticles({ pageSize: 1 }),
-      fetchAuthorTags(),
-      fetchTagCounts().catch(() => []),
+    const [r, s] = await Promise.all([
+      fetchMyArticlePage({ page: page.value, keyword: search.value, status: status.value }),
+      fetchAuthorStatistics(),
     ])
-    mine.value = myList
-    publishedTotal.value = page.total
-    tags.value = tagList
-    const map = {}
-    counts.forEach((t) => (map[t.tag] = t.article_count))
-    tagCounts.value = map
+    if (current !== generation) return
+    rows.value = r.rows
+    total.value = r.total
+    pages.value = r.totalPages
+    stats.value = s
   } catch (e) {
-    error.value = e?.message || '加载失败'
+    if (current === generation) error.value = e.message
   } finally {
-    loading.value = false
+    if (current === generation) loading.value = false
   }
 }
-onMounted(load)
-
-/* ---------------- 文章管理 ---------------- */
-const removing = ref(false)
-const confirmDelete = (article) => {
+watch([page, status, search], load, { immediate: true })
+const filter = () => {
+  page.value = 1
+  search.value = keyword.value.trim()
+  load()
+}
+function remove(a) {
   Modal.confirm({
     title: '删除这篇文章？',
-    content: `「${article.title}」会被逻辑删除，引用到的图片与附件也会一并清理，无法恢复。`,
+    content: `「${a.title}」将不再公开，未被其他内容使用且归属你的文件会被清理。`,
     okText: '删除',
-    okType: 'danger',
     cancelText: '取消',
-    async onOk() {
-      removing.value = true
-      try {
-        await deleteArticle(article.id)
-        message.success('已删除')
-        await load()
-      } catch (e) {
-        message.error(e?.message || '删除失败')
-      } finally {
-        removing.value = false
-      }
-    },
-  })
-}
-
-/* ---------------- 站点设置 ---------------- */
-const settingsForm = reactive({
-  site_name: '',
-  tagline: '',
-  author_name: '',
-  author_bio: '',
-  email: '',
-  github: '',
-  about_md: '',
-})
-const settingsBusy = ref(false)
-const settingsDirty = ref(false)
-
-const fillSettings = () => {
-  Object.assign(settingsForm, {
-    site_name: site.value.site_name,
-    tagline: site.value.tagline,
-    author_name: site.value.author_name,
-    author_bio: site.value.author_bio,
-    email: site.value.email,
-    github: site.value.github,
-    about_md: site.value.about_md,
-  })
-}
-
-// 站点配置是异步来的，到位之后再把表单填上（只填一次，之后以用户的编辑为准）
-let settingsFilled = false
-watch(
-  () => site.value.raw,
-  (value) => {
-    if (value !== undefined && !settingsFilled) {
-      fillSettings()
-      settingsFilled = true
-    }
-  },
-  { immediate: true },
-)
-
-// 用户一改就标记为未保存
-watch(settingsForm, () => {
-  if (settingsFilled) settingsDirty.value = true
-})
-
-const saveSettingsForm = async () => {
-  settingsBusy.value = true
-  try {
-    await saveSettings({ ...settingsForm })
-    message.success('站点信息已保存')
-    settingsDirty.value = false
-    await reloadSite()
-    fillSettings()  } catch (e) {
-    message.error(e?.message || '保存失败')
-  } finally {
-    settingsBusy.value = false
-  }
-}
-
-/* ---------------- 标签管理 ---------------- */
-const tagForm = reactive({ name: '', slug: '', description: '', color: '#5145e5' })
-const tagBusy = ref(false)
-const editingTag = ref(null)
-const editOpen = ref(false)
-const editForm = reactive({ name: '', description: '', color: '' })
-
-const createTagSubmit = async () => {
-  if (!tagForm.name.trim()) {
-    message.warning('请填写标签名')
-    return
-  }
-  tagBusy.value = true
-  try {
-    await createTag({
-      name: tagForm.name.trim(),
-      slug: tagForm.slug.trim() || undefined,
-      description: tagForm.description.trim() || undefined,
-      color: tagForm.color,
-    })
-    message.success(`标签「${tagForm.name.trim()}」已创建`)
-    Object.assign(tagForm, { name: '', slug: '', description: '', color: '#5145e5' })
-    await load()
-  } catch (e) {
-    message.error(e?.message || '创建失败')
-  } finally {
-    tagBusy.value = false
-  }
-}
-
-const openEdit = (tag) => {
-  editingTag.value = tag
-  Object.assign(editForm, { name: tag.name, description: tag.description || '', color: tag.color })
-  editOpen.value = true
-}
-
-const submitEdit = async () => {
-  if (!editForm.name.trim()) {
-    message.warning('标签名不能为空')
-    return
-  }
-  try {
-    await updateTag(editingTag.value.id, { ...editForm, name: editForm.name.trim() })
-    message.success('已更新')
-    editingTag.value = null
-    editOpen.value = false
-    await load()
-  } catch (e) {
-    message.error(e?.message || '更新失败')
-  }
-}
-
-const removeTag = (tag) => {
-  Modal.confirm({
-    title: '删除这个标签？',
-    content: `「${tag.name}」会从所有文章上移除。文章里保留的同名标签会在有新文章使用时自动重建。`,
-    okText: '删除',
     okType: 'danger',
-    cancelText: '取消',
     async onOk() {
       try {
-        await deleteTag(tag.id)
-        message.success('已删除')
-        await load()
+        await deleteArticle(a.id)
+        message.success('文章已删除')
+        if (rows.value.length === 1 && page.value > 1) page.value--
+        else await load()
       } catch (e) {
-        message.error(e?.message || '删除失败')
+        message.error(e.message)
       }
     },
   })
 }
 </script>
-
 <template>
-  <div class="container section">
-    <header class="page-head page-head--row">
+  <div class="studio-content">
+    <div class="studio-title">
       <div>
-        <h1 class="page-head__title">工作台</h1>
-        <p class="page-head__sub">管理你写的文章、站点信息与标签</p>
+        <span class="eyebrow">YOUR CREATIVE SPACE</span>
+        <h1>{{ greeting }}</h1>
+        <p>把灵感留在这里，让每一个想法慢慢生长。</p>
       </div>
-      <RouterLink class="btn btn--primary" :to="{ name: 'ArticleEdit' }">写新文章</RouterLink>
-    </header>
-
-    <div class="stat-grid">
-      <div class="stat-card">
-        <span class="stat-card__label">站内已发布</span>
-        <strong class="stat-card__value">{{ stats.total }}</strong>
-        <span class="stat-card__hint">全站所有作者</span>
+      <RouterLink class="btn btn--primary" to="/admin/article/edit"
+        ><AppIcon name="edit" /> 写新文章</RouterLink
+      >
+    </div>
+    <div class="studio-stats">
+      <div>
+        <span>我的文章</span><strong>{{ stats.articles ?? '—' }}</strong
+        ><small>已发布与草稿</small>
       </div>
-      <div class="stat-card">
-        <span class="stat-card__label">我的文章</span>
-        <strong class="stat-card__value">{{ stats.mineCount }}</strong>
-        <span class="stat-card__hint">其中草稿 {{ stats.drafts }} 篇</span>
+      <div>
+        <span>草稿箱</span><strong>{{ stats.drafts ?? '—' }}</strong
+        ><small>等待下一次灵感</small>
       </div>
-      <div class="stat-card">
-        <span class="stat-card__label">我的总阅读</span>
-        <strong class="stat-card__value">{{ formatCount(stats.views) }}</strong>
-        <span class="stat-card__hint">按文章累计</span>
+      <div>
+        <span>文章阅读</span><strong>{{ stats.views ?? '—' }}</strong
+        ><small>所有文章累计阅读</small>
       </div>
-      <div class="stat-card">
-        <span class="stat-card__label">标签数</span>
-        <strong class="stat-card__value">{{ stats.tags }}</strong>
-        <span class="stat-card__hint">含未被使用的</span>
+      <div>
+        <span>{{ store.state.user?.role === 'ADMIN' ? '待审核评论' : '全站公开评论' }}</span
+        ><strong>{{ stats.pending_comments ?? stats.comments ?? '—' }}</strong
+        ><small>文字之间的回响</small>
       </div>
     </div>
-
-    <PageState :loading="loading" :error="error" loading-label="正在读取工作台…">
-      <a-tabs v-model:activeKey="activeTab">
-        <!-- 文章管理 -->
-        <a-tab-pane key="articles" tab="文章管理">
-          <div v-if="mine.length" class="row-list">
-            <ArticleRow v-for="article in mine" :key="article.id" :article="article">
-              <template #actions>
-                <RouterLink
-                  class="btn btn--sm btn--ghost"
-                  :to="{ name: 'ArticleEdit', params: { id: article.id } }"
-                >
-                  编辑
-                </RouterLink>
-                <RouterLink
-                  class="btn btn--sm btn--ghost"
-                  :to="{ name: 'ArticleDetail', params: { slug: article.slug } }"
-                >
-                  查看
-                </RouterLink>
-                <button
-                  class="btn btn--sm btn--danger-ghost"
-                  type="button"
-                  :disabled="removing"
-                  @click="confirmDelete(article)"
-                >
-                  删除
-                </button>
-              </template>
-            </ArticleRow>
-          </div>
-          <div v-else class="state-block state-block--empty">
-            <a-empty description="还没有写过文章" />
-            <div class="state-block__action-row">
-              <RouterLink class="btn btn--primary" :to="{ name: 'ArticleEdit' }">写第一篇</RouterLink>
-            </div>
-          </div>
-        </a-tab-pane>
-
-        <!-- 站点设置 -->
-        <a-tab-pane key="settings" tab="站点设置">
-          <div class="panel-form">
-            <h3 class="dashboard-section__title">站点信息</h3>
-            <div class="form-grid">
-              <div class="field">
-                <label class="field__label">站点名称 <span class="field__req">*</span></label>
-                <a-input v-model:value="settingsForm.site_name" :maxlength="60" />
-              </div>
-              <div class="field">
-                <label class="field__label">副标题</label>
-                <a-input v-model:value="settingsForm.tagline" :maxlength="120" />
-              </div>
-              <div class="field">
-                <label class="field__label">作者名</label>
-                <a-input v-model:value="settingsForm.author_name" :maxlength="60" />
-              </div>
-              <div class="field">
-                <label class="field__label">联系邮箱</label>
-                <a-input v-model:value="settingsForm.email" :maxlength="120" />
-              </div>
-              <div class="field">
-                <label class="field__label">GitHub 地址</label>
-                <a-input v-model:value="settingsForm.github" :maxlength="255" placeholder="https://github.com/…" />
-              </div>
-              <div class="field">
-                <label class="field__label">一句话简介</label>
-                <a-input v-model:value="settingsForm.author_bio" :maxlength="300" />
-              </div>
-            </div>
-
-            <h3 class="dashboard-section__title">关于页（Markdown）</h3>
-            <textarea
-              v-model="settingsForm.about_md"
-              class="code-textarea"
-              rows="12"
-              spellcheck="false"
-              placeholder="## 关于这个博客&#10;&#10;这里会渲染成关于页的正文。"
-            />
-
-            <div class="panel-form__actions">
-              <span class="save-state" :class="{ 'save-state--dirty': settingsDirty }">
-                {{ settingsDirty ? '有未保存的修改' : '与线上一致' }}
-              </span>
-              <a-button type="primary" :loading="settingsBusy" @click="saveSettingsForm">保存站点信息</a-button>
-            </div>
-          </div>
-        </a-tab-pane>
-
-        <!-- 标签管理 -->
-        <a-tab-pane key="tags" tab="标签管理">
-          <form class="tag-create" @submit.prevent="createTagSubmit">
-            <div class="field">
-              <label class="field__label">标签名 <span class="field__req">*</span></label>
-              <a-input v-model:value="tagForm.name" :maxlength="60" placeholder="例如：Vue" />
-            </div>
-            <div class="field">
-              <label class="field__label">标识</label>
-              <a-input v-model:value="tagForm.slug" :maxlength="60" placeholder="留空则自动生成" />
-            </div>
-            <div class="field">
-              <label class="field__label">描述</label>
-              <a-input v-model:value="tagForm.description" :maxlength="300" />
-            </div>
-            <div class="field">
-              <label class="field__label">颜色</label>
-              <input v-model="tagForm.color" type="color" class="tag-color-input" />
-            </div>
-            <div class="field">
-              <label class="field__label">&nbsp;</label>
-              <a-button type="primary" :loading="tagBusy" html-type="submit">创建标签</a-button>
-            </div>
-          </form>
-
-          <table class="tag-table tag-table--manage">
+    <section class="paper studio-panel">
+      <div class="studio-panel-head">
+        <h2>
+          文章管理 <small>{{ total }}</small>
+        </h2>
+        <form class="compact-search" @submit.prevent="filter">
+          <input v-model="keyword" aria-label="搜索我的文章" placeholder="搜索标题或正文" /><button
+            class="btn btn--sm"
+          >
+            搜索</button
+          ><select v-model="status" aria-label="文章状态" @change="page = 1">
+            <option value="">全部状态</option>
+            <option value="published">已发布</option>
+            <option value="draft">草稿</option>
+          </select>
+        </form>
+      </div>
+      <PageState
+        :loading="loading"
+        :error="error"
+        :empty="!rows.length"
+        empty-text="还没有文章，从第一篇记录开始吧。"
+        ><template #action><button class="btn" @click="load">重新加载</button></template>
+        <div class="table-scroll">
+          <table class="studio-table">
             <thead>
-              <tr class="tag-table__head">
-                <th>标签</th>
-                <th class="tag-table__count">文章数</th>
-                <th class="tag-table__date">创建时间</th>
-                <th class="tag-table__ops">操作</th>
+              <tr>
+                <th>文章标题</th>
+                <th>状态</th>
+                <th>分类</th>
+                <th>阅读</th>
+                <th>更新时间</th>
+                <th>操作</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="tag in tags" :key="tag.id" class="tag-table__row">
+              <tr v-for="a in rows" :key="a.id">
                 <td>
-                  <span class="tag-chip" :style="{ '--tag-color': tag.color }">
-                    <span class="tag-pill__dot" />{{ tag.name }}
-                  </span>
-                  <code v-if="tag.slug" class="path-chip">{{ tag.slug }}</code>
+                  <RouterLink :to="{ name: 'ArticleEdit', params: { id: a.id } }">{{
+                    a.title
+                  }}</RouterLink
+                  ><small v-if="a.featured" class="accent">精选文章</small>
                 </td>
-                <td class="tag-table__count">{{ tagCounts[tag.slug] || 0 }}</td>
-                <td class="tag-table__date">{{ tag.created_at?.slice(0, 10) || '—' }}</td>
-                <td class="tag-table__ops">
-                  <button class="btn btn--sm btn--ghost" type="button" @click="openEdit(tag)">编辑</button>
-                  <button class="btn btn--sm btn--danger-ghost" type="button" @click="removeTag(tag)">
-                    删除
-                  </button>
+                <td>
+                  <span class="status-pill" :class="a.status">{{
+                    a.status === 'published' ? '已发布' : '草稿'
+                  }}</span>
+                </td>
+                <td>{{ a.category_name || '未分类' }}</td>
+                <td>{{ a.views }}</td>
+                <td>{{ formatDateShort(a.updated_at) }}</td>
+                <td>
+                  <div class="row-actions">
+                    <RouterLink :to="{ name: 'ArticleEdit', params: { id: a.id } }">编辑</RouterLink
+                    ><RouterLink
+                      v-if="a.status === 'published'"
+                      :to="{ name: 'ArticleDetail', params: { slug: a.slug } }"
+                      >查看</RouterLink
+                    ><button class="text-button danger" @click="remove(a)">删除</button>
+                  </div>
                 </td>
               </tr>
             </tbody>
           </table>
-        </a-tab-pane>
-      </a-tabs>
-    </PageState>
-
-    <!-- 编辑标签 -->
-    <a-modal v-model:open="editOpen" title="编辑标签" @ok="submitEdit">
-      <div class="field">
-        <label class="field__label">标签名 <span class="field__req">*</span></label>
-        <a-input v-model:value="editForm.name" :maxlength="60" />
+        </div></PageState
+      >
+      <div v-if="pages > 1" class="pager">
+        <button :disabled="page <= 1" @click="page--">上一页</button
+        ><span>{{ page }}/{{ pages }}</span
+        ><button :disabled="page >= pages" @click="page++">下一页</button>
       </div>
-      <div class="field">
-        <label class="field__label">描述</label>
-        <a-input v-model:value="editForm.description" :maxlength="300" />
-      </div>
-      <div class="field">
-        <label class="field__label">颜色</label>
-        <input v-model="editForm.color" type="color" class="tag-color-input" />
-      </div>
-    </a-modal>
+    </section>
   </div>
 </template>
-
-<style scoped>
-/* 原生颜色选择器在不同浏览器里高度不一致，这里统一成与输入框同高 */
-.tag-color-input {
-  width: 100%;
-  height: 32px;
-  padding: 2px 4px;
-  border: 1px solid var(--border, #e7e9ef);
-  border-radius: 8px;
-  background: transparent;
-  cursor: pointer;
-}
-</style>
