@@ -4,10 +4,13 @@ import { theme as antdTheme } from 'ant-design-vue'
 import { useTheme } from '@/composables/useTheme'
 import { ensureSiteSettingsLoaded } from '@/composables/useSiteSettings'
 import { useUserStore } from '@/store/user'
+import { useRoute } from 'vue-router'
 ensureSiteSettingsLoaded()
 useUserStore().ensureLoaded()
 
 const { isDark } = useTheme()
+const route = useRoute()
+const accent = computed(() => (route.path.startsWith('/admin') ? '#288c82' : '#f66c5c'))
 
 /**
  * 把 antd 的主色与圆角对齐到站点自己的设计变量（--accent / --radius）。
@@ -17,9 +20,9 @@ const { isDark } = useTheme()
 const themeConfig = computed(() => ({
   algorithm: isDark.value ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
   token: {
-    colorPrimary: '#288c82',
-    colorInfo: '#288c82',
-    colorLink: isDark.value ? '#7ad6ca' : '#288c82',
+    colorPrimary: accent.value,
+    colorInfo: accent.value,
+    colorLink: isDark.value ? '#ffb09e' : accent.value,
     borderRadius: 8,
     fontFamily:
       "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', Roboto, Helvetica, Arial, sans-serif",

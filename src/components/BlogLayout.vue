@@ -30,6 +30,25 @@ const nav = [
 ]
 const isHome = computed(() => route.name === 'Home')
 const isArticle = computed(() => route.name === 'ArticleDetail')
+const isCollection = computed(() => !isHome.value && !isArticle.value)
+const pageArt = {
+  ArticleList: 'images/portal-dusk.webp',
+  Categories: 'images/reading-sea.webp',
+  Tags: 'images/portal-dusk.webp',
+  Archives: 'images/portal-dusk.webp',
+  Moments: 'images/reading-sea.webp',
+  Links: 'images/reading-sea.webp',
+  About: 'images/portal-dusk.webp',
+}
+const pageIcons = {
+  ArticleList: 'book',
+  Categories: 'grid',
+  Tags: 'tag',
+  Archives: 'clock',
+  Moments: 'leaf',
+  Links: 'link',
+  About: 'user',
+}
 useDocumentTitle(computed(() => `${route.meta.title || '文章'} · ${site.value.site_name}`))
 const title = computed(() =>
   isHome.value ? site.value.hero_title : route.meta.title || '字里行间',
@@ -43,7 +62,9 @@ const typedSubtitle = useHeroTypewriter(subtitle, isHome)
 const hero = computed(
   () =>
     assetUrl(site.value.hero_image) ||
-    appUrl(isHome.value ? 'images/reading-sea.webp' : 'images/landscape.webp'),
+    appUrl(
+      isHome.value ? 'images/reading-sea.webp' : pageArt[route.name] || 'images/portal-dusk.webp',
+    ),
 )
 const onScroll = () => {
   scrolled.value = window.scrollY > 60
@@ -69,14 +90,18 @@ watch(
 <template>
   <div
     class="journal-shell"
-    :class="{ 'journal-shell--home': isHome, 'journal-shell--article': isArticle }"
+    :class="{
+      'journal-shell--home': isHome,
+      'journal-shell--article': isArticle,
+      'journal-shell--collection': isCollection,
+    }"
   >
     <a class="skip-link" href="#main-content">跳到正文</a>
-    <PortalPetals v-if="isHome || isArticle" :enabled="petals" class="reading-petals" />
+    <PortalPetals :enabled="petals" class="reading-petals" />
     <header class="journal-header" :class="{ 'is-scrolled': scrolled }">
       <div class="journal-header-inner">
         <RouterLink to="/" class="journal-brand"
-          ><span class="brand-symbol"><AppIcon :name="isHome ? 'book' : 'leaf'" :size="23" /></span
+          ><span class="brand-symbol"><AppIcon name="book" :size="23" /></span
           ><span>{{ site.site_name }}<small>技术与生活的长期记录</small></span></RouterLink
         >
         <nav class="journal-nav" :class="{ 'is-open': menuOpen }" aria-label="主导航">
@@ -86,10 +111,8 @@ watch(
             :key="item.name"
             :to="{ name: item.name }"
             :class="{ 'is-active': route.name === item.name }"
-            ><span v-if="isHome || isArticle" class="reading-nav-emoji" aria-hidden="true">{{
-              item.emoji
-            }}</span
-            ><AppIcon v-else :name="item.icon" :size="16" />{{ item.label }}</RouterLink
+            ><span class="reading-nav-emoji" aria-hidden="true">{{ item.emoji }}</span
+            >{{ item.label }}</RouterLink
           >
         </nav>
         <div class="header-actions">
@@ -119,13 +142,15 @@ watch(
     <section
       v-if="!isArticle"
       class="journal-hero"
-      :class="{ 'journal-hero--small': !isHome }"
+      :class="{ 'journal-hero--small': !isHome, 'collection-hero': isCollection }"
       :style="{
         backgroundImage: `linear-gradient(180deg,rgba(12,48,49,.28),rgba(12,48,49,.12)),url(${JSON.stringify(hero)})`,
       }"
     >
       <div class="hero-copy">
-        <span v-if="!isHome" class="hero-eyebrow">DEVLOG / JOURNAL</span>
+        <span v-if="isCollection" class="collection-hero-icon" aria-hidden="true"
+          ><AppIcon :name="pageIcons[route.name]" :size="25"
+        /></span>
         <h1>{{ title }}</h1>
         <p v-if="isHome" class="reading-typewriter">
           <span class="reading-subtitle-sr">{{ subtitle }}</span>
@@ -166,7 +191,7 @@ watch(
       </div>
     </footer>
     <button v-if="scrolled" class="back-top" aria-label="回到顶部" @click="goTop">↑</button>
-    <nav v-if="isHome" class="reading-tools" aria-label="阅读工具">
+    <nav v-if="!isArticle" class="reading-tools" aria-label="阅读工具">
       <RouterLink :to="{ name: 'Portal' }" aria-label="返回起始页"
         ><AppIcon name="home" :size="24"
       /></RouterLink>
@@ -295,3 +320,4 @@ watch(
 </style>
 
 <style src="../assets/reading-home.css"></style>
+<style src="../assets/collection-shell.css"></style>
