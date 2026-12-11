@@ -7,13 +7,20 @@ const explore = () => import('@/views/blog/Explore.vue')
 const routes = [
   {
     path: '/',
+    alias: '/nav',
+    name: 'Portal',
+    component: () => import('@/views/Portal.vue'),
+    meta: { title: '首页' },
+  },
+  {
+    path: '/',
     component: () => import('@/components/BlogLayout.vue'),
     children: [
       {
-        path: '',
+        path: 'blog',
         name: 'Home',
         component: () => import('@/views/blog/Home.vue'),
-        meta: { title: '首页' },
+        meta: { title: '阅读' },
       },
       {
         path: 'articles',

@@ -17,8 +17,9 @@ const menuOpen = ref(false),
   searchOpen = ref(false),
   scrolled = ref(false)
 const nav = [
-  { name: 'Home', label: '首页', icon: 'home' },
-  { name: 'ArticleList', label: '文章', icon: 'book' },
+  { name: 'Portal', label: '首页', icon: 'home' },
+  { name: 'Home', label: '阅读', icon: 'book' },
+  { name: 'ArticleList', label: '文章', icon: 'grid' },
   { name: 'Archives', label: '归档', icon: 'clock' },
   { name: 'Moments', label: '动态', icon: 'leaf' },
   { name: 'Links', label: '友链', icon: 'link' },

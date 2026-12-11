@@ -1,7 +1,8 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { fetchPublishedArticles } from '@/api/article'
+import { fetchCategories } from '@/api/community'
 import SiteSidebar from '@/components/SiteSidebar.vue'
 import ArticleCard from '@/components/ArticleCard.vue'
 import PageState from '@/components/PageState.vue'
@@ -18,6 +19,26 @@ const route = useRoute(),
 const paged = ref({ rows: [], total: 0, totalPages: 1 }),
   page = computed(() => Math.max(1, Number(route.query.page) || 1))
 const isSearch = computed(() => Boolean(String(route.query.q || '').trim()))
+const categories = ref([])
+const categoryName = computed(
+  () =>
+    categories.value.find((item) => item.slug === route.query.category)?.name ||
+    route.query.category,
+)
+const emptyText = computed(() =>
+  isSearch.value
+    ? `没有找到与“${String(route.query.q).trim()}”相关的文章`
+    : route.query.category || route.query.tag
+      ? '这个分类或标签下还没有文章'
+      : '还没有公开文章，新的记录正在路上',
+)
+onMounted(() => {
+  fetchCategories()
+    .then((items) => {
+      categories.value = items
+    })
+    .catch(() => {})
+})
 let generation = 0
 async function load() {
   const current = ++generation
@@ -46,6 +67,11 @@ const search = () =>
     query: { ...route.query, q: keyword.value.trim() || undefined, page: undefined },
   })
 const go = (p) => router.push({ name: 'ArticleList', query: { ...route.query, page: p } })
+const chooseCategory = (category) =>
+  router.push({
+    name: 'ArticleList',
+    query: { ...route.query, category: category || undefined, page: undefined },
+  })
 </script>
 <template>
   <div class="journal-grid" :class="{ 'search-results-layout': isSearch }">
@@ -81,14 +107,45 @@ const go = (p) => router.push({ name: 'ArticleList', query: { ...route.query, pa
         ><RouterLink v-else to="/categories">按分类浏览 →</RouterLink>
       </div>
       <div v-if="route.query.category || route.query.tag" class="filter-caption">
-        正在浏览：{{ route.query.tag ? '# ' + route.query.tag : route.query.category }}
+        正在浏览：{{ route.query.tag ? '# ' + route.query.tag : categoryName }}
       </div>
+      <nav
+        v-if="categories.length"
+        class="category-tabs article-categories"
+        aria-label="筛选文章分类"
+      >
+        <button
+          :class="{ active: !route.query.category }"
+          :aria-pressed="!route.query.category"
+          @click="chooseCategory('')"
+        >
+          全部分类
+        </button>
+        <button
+          v-for="category in categories"
+          :key="category.id"
+          :class="{ active: route.query.category === category.slug }"
+          :aria-pressed="route.query.category === category.slug"
+          @click="chooseCategory(category.slug)"
+        >
+          {{ category.name }} <small>{{ category.article_count }}</small>
+        </button>
+      </nav>
       <PageState
         :loading="loading"
         :error="error"
         :empty="!paged.rows.length"
-        empty-text="没有找到匹配的文章，试试其他关键词。"
-        ><template #action><button class="btn" @click="load">重新加载</button></template>
+        :empty-text="emptyText"
+        ><template #action>
+          <button v-if="error" class="btn" @click="load">重新加载</button>
+          <div v-else class="empty-recovery">
+            <p>换个关键词，或清除条件继续阅读。</p>
+            <RouterLink class="btn btn--primary" :to="{ name: 'ArticleList' }"
+              >清除条件，浏览全部文章</RouterLink
+            >
+            <RouterLink :to="{ name: 'Home' }">回到阅读首页 →</RouterLink>
+          </div>
+        </template>
         <div v-if="isSearch" class="search-results-list" aria-label="搜索结果">
           <SearchResultCard v-for="a in paged.rows" :key="a.id" :article="a" />
         </div>
@@ -105,6 +162,21 @@ const go = (p) => router.push({ name: 'ArticleList', query: { ...route.query, pa
 </template>
 
 <style scoped>
+.article-categories {
+  flex-wrap: wrap;
+}
+.empty-recovery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+}
+.empty-recovery p {
+  width: 100%;
+  margin: 0;
+  color: var(--text-soft);
+}
 .search-results-layout {
   max-width: 1280px;
   grid-template-columns: 280px minmax(0, 1fr);

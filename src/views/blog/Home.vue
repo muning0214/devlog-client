@@ -17,6 +17,7 @@ const loading = ref(true),
   categories = ref([]),
   active = ref('')
 let generation = 0
+const picks = computed(() => rows.value.filter((article) => article.featured).slice(0, 3))
 async function load(category = '') {
   active.value = category
   loading.value = true
@@ -49,6 +50,21 @@ onMounted(() => {
         <p>{{ site.announcement }}</p>
         <small>小站公告</small>
       </div>
+      <section
+        v-if="!active && !loading && !error && picks.length"
+        class="home-picks paper"
+        aria-label="置顶推荐"
+      >
+        <span class="eyebrow">EDITOR'S PICKS · 置顶推荐</span>
+        <RouterLink
+          v-for="article in picks"
+          :key="article.id"
+          :to="{ name: 'ArticleDetail', params: { slug: article.slug } }"
+        >
+          <AppIcon name="pin" :size="17" /><span>{{ article.title }}</span
+          ><AppIcon name="arrow" :size="16" />
+        </RouterLink>
+      </section>
       <div class="section-heading">
         <div>
           <span class="eyebrow">THE LATEST STORIES</span>
@@ -98,6 +114,26 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.home-picks {
+  padding: 20px;
+  margin: 22px 0;
+}
+.home-picks > a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 16px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.home-picks > a span {
+  flex: 1;
+  min-width: 0;
+}
+.home-picks > a:hover {
+  color: var(--accent);
+}
 .feed-description {
   margin: 8px 0 0;
   color: var(--text-soft);
