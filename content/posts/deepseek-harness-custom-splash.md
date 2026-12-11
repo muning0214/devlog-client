@@ -14,7 +14,7 @@ DeepSeek Harness 桌面版启动很快，快到几乎没有"开场"——白屏�
 
 每次启动从三段里随机抽一段播放，播完自动淡出。
 
-![随包的三段素材，从左到右各取一帧](https://i-blog.csdnimg.cn/direct/a17d8d98a6b041c99815c4e987acbbd8.png)
+![随包的三段素材，从左到右各取一帧](/uploads/images/30c978069a727b8700711e8e9e696703363b52de7ee284d1e70acad2963c9da0.png)
 
 <center>随包的三段素材，从左到右各取一帧</center>
 
@@ -28,15 +28,15 @@ DeepSeek Harness 桌面版启动很快，快到几乎没有"开场"——白屏�
 
 **stardust** 是最安静的一段。纯黑底，几道彗星状光带从两侧掠过，然后人物以发光线稿的形态浮现——先有线，再有颜色，最后睁眼。整个过程没有台词、没有字标，像一段片头曲的前奏。
 
-![stardust：上色完成、睁眼](https://i-blog.csdnimg.cn/direct/15a1105c62244aadbadf5c8ba26960c1.png)
+![stardust：上色完成、睁眼](/uploads/images/213d8fd109734c8058f2d154c202d391100e94a807f80086e67a5ee32fdc90c9.png)
 
 **datastream** 偏"科技片头"。左侧砸下 DEEPSEEK 大字，右侧是脸部特写，中间穿插数据流与扫描线，节奏最快、信息密度最高，适合喜欢冲击力的。
 
-![datastream：DEEPSEEK 字标与数据流](https://i-blog.csdnimg.cn/direct/7ae4141d7f7941739497b19c629676e6.png)
+![datastream：DEEPSEEK 字标与数据流](/uploads/images/96a45a8960699935885b08d1ab13016a04d0c20fba98aa05b7aa9150f033be24.png)
 
 **gaze** 最暗也最克制。深色背景上一个字标，配眼部特写和细碎的 HUD 元素，青色瞳孔是唯一的亮部。看久了有点像在盯屏幕里的另一个人。
 
-![gaze：字标与瞳孔特写](https://i-blog.csdnimg.cn/direct/3661381ba7174162a63b4f19b5703d14.png)
+![gaze：字标与瞳孔特写](/uploads/images/7815c1b5518b81b93a415491c727689e17f64cc40c0024aed5dbd73bc3ff983c.png)
 
 播放期间按 `Esc` 或点一下画面即可跳过。Windows 右上角的三个窗口按钮会在开屏期间隐去，动画结束自动恢复——不然它们会白晃晃地压在画面上，很出戏。
 
