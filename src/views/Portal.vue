@@ -1,6 +1,5 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { useSiteSettings } from '@/composables/useSiteSettings'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import { useUserStore } from '@/store/user'
@@ -12,14 +11,14 @@ import { formatPortalClock, lunarDate } from '@/utils/portalClock'
 import AppIcon from '@/components/AppIcon.vue'
 import PortalPetals from '@/components/PortalPetals.vue'
 import HomeSwitcher from '@/components/HomeSwitcher.vue'
+import PortalSearch from '@/components/PortalSearch.vue'
 
 const { site } = useSiteSettings()
 const store = useUserStore()
-const router = useRouter()
 const { isDark, toggleTheme } = useTheme()
 const { petals, background: wallpaper, shade } = usePortalPreferences()
 const now = ref(new Date())
-const keyword = ref('')
+const searchOpen = ref(false)
 const menuOpen = ref(false)
 const moreOpen = ref(false)
 const settingsOpen = ref(false)
@@ -51,11 +50,12 @@ const discoveries = [
   { name: 'Moments', label: '生活随笔', description: '收集日常的片刻', emoji: '🏖️' },
   { name: 'Links', label: '友链花园', description: '去朋友那里看看', emoji: '🔗' },
 ]
-function search() {
-  router.push({
-    name: 'ArticleList',
-    query: keyword.value.trim() ? { q: keyword.value.trim() } : {},
-  })
+function searchChanged(value) {
+  searchOpen.value = value
+  if (value) {
+    moreOpen.value = false
+    menuOpen.value = false
+  }
 }
 function closePanels(event) {
   if (!event || event.key === 'Escape') {
@@ -95,6 +95,7 @@ onUnmounted(() => {
 <template>
   <div
     class="portal"
+    :class="{ 'is-searching': searchOpen }"
     :style="{
       '--portal-image': 'url(' + JSON.stringify(background) + ')',
       '--portal-shade': shade / 100,
@@ -144,20 +145,7 @@ onUnmounted(() => {
         <p class="portal-lunar">{{ lunar }}</p>
         <p class="portal-date">{{ clock.date }}</p>
       </div>
-      <form class="portal-search" role="search" @submit.prevent="search">
-        <span class="search-emblem" aria-hidden="true"><AppIcon name="book" :size="21" /></span>
-        <input
-          v-model="keyword"
-          type="search"
-          maxlength="100"
-          aria-label="搜索站内文章"
-          placeholder="搜点什么吧"
-          enterkeyhint="search"
-        />
-        <button type="submit" aria-label="搜索站内文章">
-          <AppIcon name="search" :size="22" />
-        </button>
-      </form>
+      <PortalSearch @open-change="searchChanged" />
     </main>
     <div class="portal-dock-wrap">
       <nav v-if="moreOpen" id="portal-discoveries" class="portal-discoveries" aria-label="更多探索">
