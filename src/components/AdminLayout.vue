@@ -52,10 +52,11 @@ async function logout() {
     <div class="studio-main">
       <header class="studio-header">
         <button class="icon-btn mobile-toggle" aria-label="展开后台导航" @click="open = !open">
-          <AppIcon name="menu" /></button
-        ><span
-          >工作空间 <span class="muted">/ {{ route.meta.title }}</span></span
-        >
+          <AppIcon name="menu" />
+        </button>
+        <div class="studio-page-heading">
+          <small>DEVLOG / 创作空间</small><strong>{{ route.meta.title || '我的空间' }}</strong>
+        </div>
         <div>
           <button class="icon-btn" aria-label="切换主题" @click="toggleTheme">
             <AppIcon :name="isDark ? 'sun' : 'moon'" /></button
@@ -67,3 +68,28 @@ async function logout() {
     </div>
   </div>
 </template>
+
+<style scoped>
+.studio-page-heading {
+  display: grid;
+  gap: 2px;
+}
+.studio-page-heading small {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--text-soft);
+}
+.studio-page-heading strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+.studio-header {
+  min-height: 78px;
+}
+.studio-sidebar {
+  border-right: 1px solid var(--border);
+}
+.studio-sidebar nav > a {
+  border-radius: 8px;
+}
+</style>

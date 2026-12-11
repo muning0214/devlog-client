@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { appUrl, mediaUrl } from '@/utils/paths'
 
 /**
  * axios 封装：注入令牌、拆统一响应体、把错误归一成带 status 的 Error。
@@ -18,7 +19,7 @@ import axios from 'axios'
 export const TOKEN_KEY = 'devlog_token'
 
 /** 上传目录的对外前缀，与后端 devlog.upload.public-prefix 保持一致 */
-export const UPLOAD_PREFIX = '/uploads'
+export const UPLOAD_PREFIX = appUrl('uploads')
 
 /** 令牌失效时的回调，由 router 挂上来（避免 request 反向依赖 router 造成循环引用） */
 let unauthorizedHandler = null
@@ -51,15 +52,11 @@ export function setToken(token) {
  * 这样换域名或加 CDN 时不需要迁移数据。解析发生在渲染时。
  */
 export function assetUrl(path) {
-  if (!path) return null
-  if (/^(https?:)?\/\//i.test(path) || path.startsWith('data:') || path.startsWith('blob:'))
-    return path
-  if (path.startsWith('/')) return path
-  return `${UPLOAD_PREFIX}/${path}`
+  return mediaUrl(path)
 }
 
 const request = axios.create({
-  baseURL: '/api',
+  baseURL: appUrl('api'),
   timeout: 15000,
 })
 

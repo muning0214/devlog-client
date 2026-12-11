@@ -1,4 +1,5 @@
 import DOMPurify from 'dompurify'
+import { mediaUrl } from './paths'
 import hljs from 'highlight.js/lib/core'
 import { marked } from 'marked'
 
@@ -103,11 +104,23 @@ marked.setOptions({ gfm: true, breaks: true })
  */
 export function renderMarkdown(markdown) {
   const raw = marked.parse(markdown || '', { async: false })
-  return DOMPurify.sanitize(raw, {
+  const safe = DOMPurify.sanitize(raw, {
     ADD_ATTR: ['target', 'rel'],
     FORBID_TAGS: ['iframe', 'form', 'input', 'button'],
     FORBID_ATTR: ['onerror', 'onload', 'onclick', 'style'],
   })
+  const document = new DOMParser().parseFromString(safe, 'text/html')
+  document.querySelectorAll('img[src], a[href]').forEach((element) => {
+    const attribute = element.tagName === 'IMG' ? 'src' : 'href'
+    const value = element.getAttribute(attribute)
+    if (value.startsWith('/uploads/') || value.startsWith('/images/')) {
+      element.setAttribute(attribute, mediaUrl(value))
+    }
+    if (element.tagName === 'A' && element.getAttribute('target') === '_blank') {
+      element.setAttribute('rel', 'noopener noreferrer')
+    }
+  })
+  return document.body.innerHTML
 }
 
 /**

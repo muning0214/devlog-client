@@ -52,16 +52,19 @@ onMounted(() => {
       <div class="section-heading">
         <div>
           <span class="eyebrow">THE LATEST STORIES</span>
-          <h2>把日子写成诗<span class="heading-dot">.</span></h2>
+          <h2>最近的记录<span class="heading-dot">.</span></h2>
+          <p class="feed-description">技术的思考，生活的切片，慢慢积累的答案。</p>
         </div>
         <RouterLink to="/articles">全部文章 <AppIcon name="arrow" :size="15" /></RouterLink>
       </div>
       <div class="category-tabs" aria-label="按分类浏览">
-        <button :class="{ active: !active }" @click="load('')">全部记录</button
+        <button :class="{ active: !active }" :aria-pressed="!active" @click="load('')">
+          全部记录</button
         ><button
           v-for="c in categories"
           :key="c.id"
           :class="{ active: active === c.slug }"
+          :aria-pressed="active === c.slug"
           @click="load(c.slug)"
         >
           {{ c.name }} <small>{{ c.article_count }}</small>
@@ -93,3 +96,19 @@ onMounted(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.feed-description {
+  margin: 8px 0 0;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 1.7;
+}
+.section-heading {
+  align-items: center;
+}
+.journal-quote {
+  border-top: 1px solid var(--border);
+  padding-top: 32px;
+}
+</style>

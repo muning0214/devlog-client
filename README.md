@@ -1,5 +1,12 @@
 # blog-frontend
 
+最新更新：[更新日志](CHANGELOG.md)。线上入口：[DevLog](http://47.107.239.223/devlog/)。
+
+子路径构建（PowerShell）：`$env:VITE_PUBLIC_BASE='/devlog/'; npm run build`。
+浏览器验收：设置 `DEVLOG_URL` 后运行 `npm run test:smoke`；可通过
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE` 指定已有浏览器，通过 `DEVLOG_ADMIN_EMAIL`、
+`DEVLOG_ADMIN_PASSWORD` 启用后台只读检查。密码只放环境变量。
+
 Vue 3 + Vite 5 + Ant Design Vue 4。参考 [POETIZE](https://poetize.cn/) 的插画、侧栏和卡片设计，实现核心博客与创作后台。山水图片为原创生成素材。
 
 更新日期：2026-10-19。包括核心博客重构与搜索结果页同步。文档：[搜索结果页](docs/搜索结果页.md)、[重构设计](docs/核心博客重构说明.md)、[验收记录](docs/验收记录.md)、[仓库与验证](docs/仓库与验证.md)。

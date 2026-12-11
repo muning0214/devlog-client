@@ -8,6 +8,7 @@ import { assetUrl } from '@/api/request'
 import AppIcon from './AppIcon.vue'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import ArticleSearchForm from './ArticleSearchForm.vue'
+import { appUrl } from '@/utils/paths'
 const route = useRoute()
 const { site } = useSiteSettings(),
   { isDark, toggleTheme } = useTheme(),
@@ -33,7 +34,7 @@ const subtitle = computed(() =>
     ? site.value.hero_subtitle
     : route.meta.description || '一字一句，都是时光留下的印记。',
 )
-const hero = computed(() => assetUrl(site.value.hero_image) || '/images/landscape.webp')
+const hero = computed(() => assetUrl(site.value.hero_image) || appUrl('images/landscape.webp'))
 const onScroll = () => {
   scrolled.value = window.scrollY > 60
 }
@@ -56,7 +57,7 @@ watch(
       <div class="journal-header-inner">
         <RouterLink to="/" class="journal-brand"
           ><span class="brand-symbol"><AppIcon name="leaf" :size="23" /></span
-          ><span>{{ site.site_name }}<small>拾光 · 手记</small></span></RouterLink
+          ><span>{{ site.site_name }}<small>技术与生活的长期记录</small></span></RouterLink
         >
         <nav class="journal-nav" :class="{ 'is-open': menuOpen }" aria-label="主导航">
           <RouterLink
@@ -99,9 +100,15 @@ watch(
       }"
     >
       <div class="hero-copy">
-        <span class="hero-eyebrow">A LITTLE CORNER OF MY WORLD</span>
+        <span class="hero-eyebrow">{{ isHome ? 'THE PERSONAL JOURNAL' : 'DEVLOG / JOURNAL' }}</span>
         <h1>{{ title }}</h1>
         <p>{{ subtitle }}</p>
+        <div v-if="isHome" class="hero-actions">
+          <RouterLink :to="{ name: 'ArticleList' }" class="hero-primary"
+            >开始阅读 <AppIcon name="arrow" :size="16"
+          /></RouterLink>
+          <RouterLink :to="{ name: 'About' }" class="hero-secondary">关于作者</RouterLink>
+        </div>
         <a v-if="isHome" href="#main-content" class="hero-scroll" aria-label="向下浏览">⌄</a>
       </div>
       <svg class="hero-wave" viewBox="0 0 1440 50" preserveAspectRatio="none" aria-hidden="true">
@@ -129,3 +136,109 @@ watch(
     </a-modal>
   </div>
 </template>
+
+<style scoped>
+.journal-header {
+  position: relative;
+  color: var(--text);
+  background: var(--bg-elev);
+  border-color: var(--border);
+}
+.journal-header.is-scrolled {
+  position: sticky;
+  top: 0;
+}
+.journal-brand {
+  letter-spacing: -0.5px;
+}
+.journal-brand small {
+  font-size: 10px;
+  letter-spacing: 1px;
+  margin-top: 2px;
+  color: var(--text-soft);
+}
+.brand-symbol {
+  background: var(--accent);
+  border: 0;
+  color: var(--bg-elev);
+  border-radius: 12px;
+}
+.header-login {
+  border-color: var(--border-strong);
+}
+.journal-hero {
+  height: 390px;
+  margin: 24px auto 0;
+  max-width: 1248px;
+  border-radius: 24px;
+  overflow: hidden;
+}
+.journal-hero--small {
+  height: 210px;
+}
+.hero-copy {
+  padding: 32px 24px;
+}
+.hero-copy h1 {
+  font-family: 'Noto Serif SC', 'Songti SC', serif;
+  font-size: clamp(28px, 4vw, 48px);
+  letter-spacing: 2px;
+  font-weight: 600;
+}
+.hero-copy p {
+  line-height: 1.8;
+  letter-spacing: 1px;
+}
+.hero-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+.hero-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 22px;
+  border-radius: 8px;
+  font-size: 14px;
+  text-shadow: none;
+}
+.hero-primary {
+  background: #faf9f5;
+  color: #183c36;
+}
+.hero-secondary {
+  border: 1px solid #ffffff80;
+  color: white;
+  background: #143b3433;
+}
+.hero-scroll,
+.hero-wave {
+  display: none;
+}
+@media (max-width: 1280px) {
+  .journal-hero {
+    margin: 20px 20px 0;
+  }
+}
+@media (max-width: 640px) {
+  .journal-hero {
+    height: 330px;
+    margin: 12px 12px 0;
+    border-radius: 16px;
+  }
+  .journal-hero--small {
+    height: 180px;
+  }
+  .hero-eyebrow {
+    letter-spacing: 3px;
+  }
+  .hero-copy p {
+    font-size: 13px;
+  }
+  .journal-brand small {
+    font-size: 9px;
+  }
+}
+</style>

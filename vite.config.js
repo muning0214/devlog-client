@@ -10,7 +10,10 @@ import { fileURLToPath, URL } from 'node:url'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const backend = env.DEV_API_TARGET || 'http://localhost:8080'
+  const publicBase = env.VITE_PUBLIC_BASE || '/'
+  const prefix = publicBase.replace(/\/$/, '')
   return {
+    base: publicBase,
     plugins: [vue()],
     resolve: {
       alias: {
@@ -24,14 +27,16 @@ export default defineConfig(({ mode }) => {
       // 悄悄换端口会让「登录/图片突然不通」变成一个极难查的问题。
       strictPort: true,
       proxy: {
-        '/api': {
+        [`${prefix}/api`]: {
           target: backend,
           changeOrigin: true,
+          rewrite: (path) => path.slice(prefix.length),
         },
         // 图片与附件由后端的静态资源映射提供。不代理的话前端会去 5174 找，直接 404。
-        '/uploads': {
+        [`${prefix}/uploads`]: {
           target: backend,
           changeOrigin: true,
+          rewrite: (path) => path.slice(prefix.length),
         },
       },
     },

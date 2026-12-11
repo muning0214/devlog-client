@@ -1,15 +1,15 @@
 /* Journal visual system. The original stylesheet supplies Markdown/editor primitives. */
 html[data-theme='light'] {
-  --bg: #f6f8f7;
+  --bg: #f7f6f2;
   --bg-soft: #edf3f0;
   --bg-elev: #fff;
   --bg-inset: #eef3f1;
   --text: #2d3d3a;
   --text-soft: #687772;
   --text-faint: #89968f;
-  --border: #e8eeea;
+  --border: #e6e7df;
   --border-strong: #cddbd4;
-  --accent: #288c82;
+  --accent: #286453;
   --accent-hover: #1f756c;
   --accent-text: #248278;
   --accent-soft: #e6f3ef;
@@ -313,7 +313,7 @@ textarea:focus {
   height: 83px;
   background:
     linear-gradient(0deg, #ffffff65, #ffffff05),
-    url('/images/landscape.webp') center 38% / cover;
+    url('../../public/images/landscape.webp') center 38% / cover;
 }
 .profile-avatar {
   height: 76px;
@@ -1408,7 +1408,7 @@ textarea:focus {
 .login-page {
   background:
     linear-gradient(0deg, #143d3d44, #143d3d33),
-    url('/images/landscape.webp') center/cover fixed;
+    url('../../public/images/landscape.webp') center/cover fixed;
 }
 .login-card {
   box-shadow: 0 15px 70px #193a3a30;

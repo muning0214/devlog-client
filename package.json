@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test:smoke": "node tools/refactor-smoke.cjs",
     "format": "prettier --write src vite.config.js",
     "format:check": "prettier --check src vite.config.js"
   },
