@@ -29,6 +29,7 @@ const nav = [
   { name: 'About', label: '关于', icon: 'user', emoji: '💌' },
 ]
 const isHome = computed(() => route.name === 'Home')
+const isArticle = computed(() => route.name === 'ArticleDetail')
 useDocumentTitle(computed(() => `${route.meta.title || '文章'} · ${site.value.site_name}`))
 const title = computed(() =>
   isHome.value ? site.value.hero_title : route.meta.title || '字里行间',
@@ -66,9 +67,12 @@ watch(
 )
 </script>
 <template>
-  <div class="journal-shell" :class="{ 'journal-shell--home': isHome }">
+  <div
+    class="journal-shell"
+    :class="{ 'journal-shell--home': isHome, 'journal-shell--article': isArticle }"
+  >
     <a class="skip-link" href="#main-content">跳到正文</a>
-    <PortalPetals v-if="isHome" :enabled="petals" class="reading-petals" />
+    <PortalPetals v-if="isHome || isArticle" :enabled="petals" class="reading-petals" />
     <header class="journal-header" :class="{ 'is-scrolled': scrolled }">
       <div class="journal-header-inner">
         <RouterLink to="/" class="journal-brand"
@@ -82,7 +86,9 @@ watch(
             :key="item.name"
             :to="{ name: item.name }"
             :class="{ 'is-active': route.name === item.name }"
-            ><span v-if="isHome" class="reading-nav-emoji" aria-hidden="true">{{ item.emoji }}</span
+            ><span v-if="isHome || isArticle" class="reading-nav-emoji" aria-hidden="true">{{
+              item.emoji
+            }}</span
             ><AppIcon v-else :name="item.icon" :size="16" />{{ item.label }}</RouterLink
           >
         </nav>
@@ -111,6 +117,7 @@ watch(
       </div>
     </header>
     <section
+      v-if="!isArticle"
       class="journal-hero"
       :class="{ 'journal-hero--small': !isHome }"
       :style="{

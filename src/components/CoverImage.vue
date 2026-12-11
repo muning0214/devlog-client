@@ -7,6 +7,7 @@ const props = defineProps({
   seed: { type: String, default: '' },
   title: { type: String, default: '' },
   alt: { type: String, default: '' },
+  eager: { type: Boolean, default: false },
 })
 const failed = ref(false)
 watch(
@@ -36,7 +37,9 @@ const position = computed(
     :src="url"
     :alt="alt || title"
     :style="{ objectPosition: position }"
-    loading="lazy"
+    :loading="eager ? 'eager' : 'lazy'"
+    :fetchpriority="eager ? 'high' : 'auto'"
+    referrerpolicy="no-referrer"
     decoding="async"
     @error="failed = true"
   />

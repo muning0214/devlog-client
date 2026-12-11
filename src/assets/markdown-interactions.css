@@ -1,0 +1,29 @@
+.code-block__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.code-block__toggle {
+  padding: 3px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--bg-elev);
+  color: var(--text-faint);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.code-block__toggle:hover {
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+.markdown .code-block pre[hidden] {
+  display: none;
+}
+.markdown--image-preview img {
+  cursor: zoom-in;
+}
+.markdown--image-preview img:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}

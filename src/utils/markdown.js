@@ -153,7 +153,33 @@ export function highlightAll(root) {
   })
 }
 
-/** 给每个代码块套上「语言角标 + 复制按钮」的外壳 */
+let codeBlockId = 0
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return
+    }
+  } catch {
+    // HTTP 部署和浏览器权限限制都可能禁用 Clipboard API，继续尝试选区复制。
+  }
+  const previous = document.activeElement
+  const ta = document.createElement('textarea')
+  ta.value = text
+  ta.setAttribute('readonly', '')
+  ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0'
+  document.body.appendChild(ta)
+  try {
+    ta.select()
+    if (!document.execCommand('copy')) throw new Error('copy unavailable')
+  } finally {
+    ta.remove()
+    if (previous instanceof HTMLElement) previous.focus({ preventScroll: true })
+  }
+}
+
+/** 给每个代码块套上语言、折叠与复制操作，源码始终保留在 DOM 中。 */
 export function decorateCodeBlocks(root) {
   root.querySelectorAll('pre').forEach((pre) => {
     if (pre.parentElement?.classList.contains('code-block')) return
@@ -173,24 +199,30 @@ export function decorateCodeBlocks(root) {
     label.className = 'code-block__lang'
     label.textContent = lang
 
+    const actions = document.createElement('div')
+    actions.className = 'code-block__actions'
+    const toggle = document.createElement('button')
+    toggle.type = 'button'
+    toggle.className = 'code-block__toggle'
+    toggle.textContent = '收起'
+    toggle.setAttribute('aria-expanded', 'true')
+    pre.id = `code-block-${++codeBlockId}`
+    toggle.setAttribute('aria-controls', pre.id)
+    toggle.addEventListener('click', () => {
+      pre.hidden = !pre.hidden
+      toggle.textContent = pre.hidden ? '展开' : '收起'
+      toggle.setAttribute('aria-expanded', String(!pre.hidden))
+    })
+
     const btn = document.createElement('button')
     btn.type = 'button'
     btn.className = 'code-block__copy'
     btn.textContent = '复制'
+    btn.setAttribute('aria-live', 'polite')
     btn.addEventListener('click', async () => {
-      const text = code.innerText
+      const text = code.textContent || ''
       try {
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(text)
-        } else {
-          // 非安全上下文下没有 clipboard API，退回 execCommand
-          const ta = document.createElement('textarea')
-          ta.value = text
-          document.body.appendChild(ta)
-          ta.select()
-          document.execCommand('copy')
-          ta.remove()
-        }
+        await copyText(text)
         btn.textContent = '已复制'
       } catch {
         btn.textContent = '复制失败'
@@ -200,7 +232,8 @@ export function decorateCodeBlocks(root) {
       }, 1500)
     })
 
-    bar.append(label, btn)
+    actions.append(toggle, btn)
+    bar.append(label, actions)
     // 先把外壳插到 pre 的位置，再把 pre 移进去，避免重排时丢内容
     pre.replaceWith(wrap)
     wrap.append(bar, pre)
@@ -210,7 +243,7 @@ export function decorateCodeBlocks(root) {
 /** 从已渲染的 DOM 里抽目录，不需要第二套解析器 */
 export function buildToc(root) {
   const items = []
-  root.querySelectorAll('h1, h2, h3').forEach((el, i) => {
+  root.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((el, i) => {
     const id = `sec-${i + 1}`
     el.id = id
     items.push({

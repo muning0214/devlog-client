@@ -10,6 +10,7 @@ const props = defineProps({
   slug: { type: String, required: true },
   enabled: { type: Boolean, default: true },
 })
+const emit = defineEmits(['loaded'])
 const store = useUserStore(),
   route = useRoute(),
   rows = ref([]),
@@ -32,6 +33,7 @@ async function load() {
     if (current !== generation) return
     rows.value = r.list
     total.value = r.total
+    emit('loaded', total.value)
     pages.value = r.total_pages || 1
   } catch (e) {
     if (current === generation) error.value = e.message
