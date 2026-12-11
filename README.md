@@ -2,6 +2,9 @@
 
 最新更新：[更新日志](CHANGELOG.md)。线上入口：[DevLog](http://47.107.239.223/devlog/)。
 
+首页布局参考和版本差异见[首页参考对照](docs/首页参考对照.md)。右下角“首页设置”可切换花瓣、
+背景风格与遮罩，设置仅保存在访客浏览器；后台配置的自定义首屏图片优先显示。
+
 子路径构建（PowerShell）：`$env:VITE_PUBLIC_BASE='/devlog/'; npm run build`。
 浏览器验收：设置 `DEVLOG_URL` 后运行 `npm run test:smoke`；可通过
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 指定已有浏览器，通过 `DEVLOG_ADMIN_EMAIL`、

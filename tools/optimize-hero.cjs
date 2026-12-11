@@ -5,7 +5,8 @@ const { chromium } = require('../node_modules/@playwright/test');
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined });
   try {
     const page = await browser.newPage();
-    const source = path.resolve(__dirname, '../public/images/landscape.png');
+    const source = process.argv[2] ? path.resolve(process.argv[2]) : path.resolve(__dirname, '../public/images/landscape.png');
+    if (!source.endsWith('.png')) throw new Error('Expected a PNG source');
     const data = await page.evaluate(async (png) => {
       const img = new Image(); img.src = 'data:image/png;base64,' + png; await img.decode();
       const canvas = document.createElement('canvas'); canvas.width = img.width; canvas.height = img.height;

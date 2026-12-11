@@ -1,5 +1,22 @@
 # 图片来源
 
+## 首页黄昏插画
+
+`portal-dusk.png` 是使用内置 image_gen 工具生成的原创插画源文件，
+`portal-dusk.webp` 是首页使用的压缩版（约 305 KiB）。
+没有复制 POETIZE 的人物、字体、背景素材或截图。
+
+生成提示（2026-12-11，built-in 模式）：
+
+```text
+Use case: illustration-story. Asset type: widescreen 16:9 background wallpaper for a personal blog start page, full-bleed desktop illustration, preferably 1920x1080. Primary request: create an original cozy hand-drawn animated-film style dusk city scene. A young adult woman in a muted terracotta hooded jacket and a ginger cat relax on a balcony overlooking tiled rooftops; she holds a cup of tea, enjoying the evening. Place the woman and cat toward the lower-left and left half, leaving the upper-middle and right half mostly a beautiful lavender, pink and indigo cloud-filled sky for a small white clock and search bar. Strong clean dark ink outlines, flat cel shading, expressive but understated faces, rich illustrated detail, warm orange-pink rim light, purple dusk sky. A few distant warm windows and roof silhouettes along the bottom. Wallpaper only: absolutely no text, typography, website UI, clock, buttons, search bar, logos or watermark. No falling petals baked into the artwork; those are rendered separately in code. This is a new original illustration; do not reproduce an existing anime character or exact composition.
+```
+
+压缩命令：`node tools/optimize-hero.cjs public/images/portal-dusk.png`。
+代码生成图层和设置开关与该背景素材分离，可独立关闭。
+
+## 山水插画
+
 `landscape.png` 为本次重构生成的原创山水插画源文件，未使用 POETIZE 的图片素材。
 `landscape.webp` 是页面实际使用的压缩版本（约 309 KB）。
 

@@ -4,6 +4,8 @@ defineProps({
   size: { type: [String, Number], default: 18 },
 })
 const paths = {
+  code: 'm8 7-5 5 5 5m8-10 5 5-5 5m-3-13-2 16',
+  cog: 'M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1 1-3Zm7 9a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
   home: 'M3 10 12 3l9 7v10H3V10m6 10v-7h6v7',
   book: 'M12 5v16M3 3c4 0 6 0 9 2 3-2 5-2 9-2v16c-4 0-6 0-9 2-3-2-5-2-9-2V3Z',
   grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
