@@ -9,6 +9,8 @@ import AppIcon from './AppIcon.vue'
 import { useDocumentTitle } from '@/composables/useDocumentTitle'
 import ArticleSearchForm from './ArticleSearchForm.vue'
 import { appUrl } from '@/utils/paths'
+import PortalPetals from './PortalPetals.vue'
+import { usePortalPreferences } from '@/composables/usePortalPreferences'
 const route = useRoute()
 const { site } = useSiteSettings(),
   { isDark, toggleTheme } = useTheme(),
@@ -16,14 +18,18 @@ const { site } = useSiteSettings(),
 const menuOpen = ref(false),
   searchOpen = ref(false),
   scrolled = ref(false)
+const settingsOpen = ref(false)
+const { petals } = usePortalPreferences()
+const typedSubtitle = ref('')
+let typingTimer
 const nav = [
-  { name: 'Portal', label: '首页', icon: 'home' },
-  { name: 'Home', label: '阅读', icon: 'book' },
-  { name: 'ArticleList', label: '文章', icon: 'grid' },
-  { name: 'Archives', label: '归档', icon: 'clock' },
-  { name: 'Moments', label: '动态', icon: 'leaf' },
-  { name: 'Links', label: '友链', icon: 'link' },
-  { name: 'About', label: '关于', icon: 'user' },
+  { name: 'Portal', label: '首页', icon: 'home', emoji: '🏡' },
+  { name: 'Home', label: '阅读', icon: 'book', emoji: '📚' },
+  { name: 'ArticleList', label: '文章', icon: 'grid', emoji: '🌈' },
+  { name: 'Archives', label: '归档', icon: 'clock', emoji: '📒' },
+  { name: 'Moments', label: '动态', icon: 'leaf', emoji: '🏖️' },
+  { name: 'Links', label: '友链', icon: 'link', emoji: '🔗' },
+  { name: 'About', label: '关于', icon: 'user', emoji: '💌' },
 ]
 const isHome = computed(() => route.name === 'Home')
 useDocumentTitle(computed(() => `${route.meta.title || '文章'} · ${site.value.site_name}`))
@@ -35,29 +41,59 @@ const subtitle = computed(() =>
     ? site.value.hero_subtitle
     : route.meta.description || '一字一句，都是时光留下的印记。',
 )
-const hero = computed(() => assetUrl(site.value.hero_image) || appUrl('images/landscape.webp'))
+const hero = computed(
+  () =>
+    assetUrl(site.value.hero_image) ||
+    appUrl(isHome.value ? 'images/reading-sea.webp' : 'images/landscape.webp'),
+)
 const onScroll = () => {
   scrolled.value = window.scrollY > 60
 }
 const goTop = () => window.scrollTo({ top: 0, behavior: 'smooth' })
-onMounted(() => window.addEventListener('scroll', onScroll, { passive: true }))
-onUnmounted(() => window.removeEventListener('scroll', onScroll))
+onMounted(() => {
+  onScroll()
+  window.addEventListener('scroll', onScroll, { passive: true })
+})
+onUnmounted(() => {
+  window.removeEventListener('scroll', onScroll)
+  window.clearInterval(typingTimer)
+})
+watch(
+  [subtitle, isHome],
+  ([text, home]) => {
+    window.clearInterval(typingTimer)
+    if (!home || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      typedSubtitle.value = text
+      return
+    }
+    const characters = Array.from(text)
+    let position = 0
+    typedSubtitle.value = ''
+    typingTimer = window.setInterval(() => {
+      typedSubtitle.value = characters.slice(0, ++position).join('')
+      if (position >= characters.length) window.clearInterval(typingTimer)
+    }, 70)
+  },
+  { immediate: true },
+)
 watch(
   () => route.fullPath,
   () => {
     menuOpen.value = false
     searchOpen.value = false
+    settingsOpen.value = false
   },
   { immediate: true },
 )
 </script>
 <template>
-  <div class="journal-shell">
+  <div class="journal-shell" :class="{ 'journal-shell--home': isHome }">
     <a class="skip-link" href="#main-content">跳到正文</a>
+    <PortalPetals v-if="isHome" :enabled="petals" class="reading-petals" />
     <header class="journal-header" :class="{ 'is-scrolled': scrolled }">
       <div class="journal-header-inner">
         <RouterLink to="/" class="journal-brand"
-          ><span class="brand-symbol"><AppIcon name="leaf" :size="23" /></span
+          ><span class="brand-symbol"><AppIcon :name="isHome ? 'book' : 'leaf'" :size="23" /></span
           ><span>{{ site.site_name }}<small>技术与生活的长期记录</small></span></RouterLink
         >
         <nav class="journal-nav" :class="{ 'is-open': menuOpen }" aria-label="主导航">
@@ -66,7 +102,8 @@ watch(
             :key="item.name"
             :to="{ name: item.name }"
             :class="{ 'is-active': route.name === item.name }"
-            ><AppIcon :name="item.icon" :size="16" />{{ item.label }}</RouterLink
+            ><span v-if="isHome" class="reading-nav-emoji" aria-hidden="true">{{ item.emoji }}</span
+            ><AppIcon v-else :name="item.icon" :size="16" />{{ item.label }}</RouterLink
           >
         </nav>
         <div class="header-actions">
@@ -101,19 +138,18 @@ watch(
       }"
     >
       <div class="hero-copy">
-        <span class="hero-eyebrow">{{ isHome ? 'THE PERSONAL JOURNAL' : 'DEVLOG / JOURNAL' }}</span>
+        <span v-if="!isHome" class="hero-eyebrow">DEVLOG / JOURNAL</span>
         <h1>{{ title }}</h1>
-        <p>{{ subtitle }}</p>
-        <div v-if="isHome" class="hero-actions">
-          <RouterLink :to="{ name: 'ArticleList' }" class="hero-primary"
-            >开始阅读 <AppIcon name="arrow" :size="16"
-          /></RouterLink>
-          <RouterLink :to="{ name: 'About' }" class="hero-secondary">关于作者</RouterLink>
-        </div>
-        <a v-if="isHome" href="#main-content" class="hero-scroll" aria-label="向下浏览">⌄</a>
+        <p v-if="isHome" class="reading-typewriter">
+          <span class="reading-subtitle-sr">{{ subtitle }}</span>
+          <span aria-hidden="true">{{ typedSubtitle }}<i class="typing-cursor">|</i></span>
+        </p>
+        <p v-else>{{ subtitle }}</p>
+        <a v-if="isHome" href="#main-content" class="hero-scroll" aria-label="开始阅读">⌄</a>
       </div>
       <svg class="hero-wave" viewBox="0 0 1440 50" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 20Q360 65 720 25T1440 24V50H0Z" />
+        <path class="wave-back" d="M0 18Q180 0 360 24T720 20T1080 18T1440 24V50H0Z" />
+        <path class="wave-front" d="M0 25Q180 55 360 25T720 30T1080 23T1440 28V50H0Z" />
       </svg>
     </section>
     <main id="main-content" tabindex="-1"><RouterView /></main>
@@ -132,6 +168,22 @@ watch(
       </div>
     </footer>
     <button v-if="scrolled" class="back-top" aria-label="回到顶部" @click="goTop">↑</button>
+    <nav v-if="isHome" class="reading-tools" aria-label="阅读工具">
+      <RouterLink :to="{ name: 'Portal' }" aria-label="返回起始页"
+        ><AppIcon name="home" :size="24"
+      /></RouterLink>
+      <button aria-label="打开阅读设置" @click="settingsOpen = true">
+        <AppIcon name="cog" :size="24" />
+      </button>
+    </nav>
+    <a-drawer v-model:open="settingsOpen" title="阅读设置" :width="320">
+      <div class="reading-settings">
+        <label><input v-model="petals" type="checkbox" />显示飘落花瓣</label>
+        <button class="btn" @click="toggleTheme">
+          <AppIcon :name="isDark ? 'sun' : 'moon'" />{{ isDark ? '切换浅色' : '切换深色' }}
+        </button>
+      </div>
+    </a-drawer>
     <a-modal v-model:open="searchOpen" title="搜索文章" :footer="null" destroy-on-close>
       <ArticleSearchForm autofocus label="搜索关键词" @submitted="searchOpen = false" />
     </a-modal>
@@ -243,3 +295,5 @@ watch(
   }
 }
 </style>
+
+<style src="../assets/reading-home.css"></style>

@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "source_archive": "博客原稿-20261211-1420.zip",
+  "prepared_on": "2026-12-11",
+  "publication_policy": "No dates were provided in the manuscripts. The create API records the actual first publication time.",
+  "source_markdown_count": 8,
+  "article_count": 7,
+  "duplicates": [
+    {
+      "source": "08-uni-app-AI修图.md",
+      "kept_source": "03-uni-app接AI修图-豆包Seedream4.0.md",
+      "reason": "正文去除空白后相同；03额外包含上线前检查表，保留更完整版本。"
+    }
+  ],
+  "articles": [
+    {
+      "source": "01-给DeepSeek-Harness补一扇归档的门.md",
+      "slug": "deepseek-harness-archived-sessions",
+      "title": "给 DeepSeek Harness 补一扇「归档」的门：一个已归档会话面板",
+      "summary": "为 DeepSeek Harness 增加已归档会话面板，支持检索、只读查看、恢复和带确认的永久删除，记录插件注入、依赖声明与文件回滚的实现取舍。",
+      "tags": [
+        "deepseek-harness",
+        "插件开发",
+        "会话归档"
+      ],
+      "category": {
+        "id": 1,
+        "slug": "engineering",
+        "name": "技术手记"
+      },
+      "file": "posts/deepseek-harness-archived-sessions.md",
+      "content_sha256": "37d868fe6bb6391f8d6d1c79c43e4381e698946ce20e5472e642e8c101706070",
+      "missing_images": [
+        {
+          "label": "已归档会话面板总览",
+          "placeholder": "IMG1"
+        },
+        {
+          "label": "只读查看会话内容",
+          "placeholder": "IMG2"
+        },
+        {
+          "label": "永久删除前二次确认",
+          "placeholder": "IMG3"
+        },
+        {
+          "label": "删除后的统计变化",
+          "placeholder": "IMG4"
+        },
+        {
+          "label": "侧栏入口与打开后的会话",
+          "placeholder": "IMG5"
+        }
+      ],
+      "duplicate_sources": []
+    },
+    {
+      "source": "02-给DeepSeek-Harness做个大肥鱼开机动画.md",
+      "slug": "deepseek-harness-custom-splash",
+      "title": "给 DeepSeek Harness 做个大肥鱼开机动画",
+      "summary": "通过宿主扩展点为 DeepSeek Harness 加入随机开机动画：三段素材、随时跳过、窗口按钮隐藏与超时放行，并说明安装、参数调整和视频替换方式。",
+      "tags": [
+        "deepseek-harness",
+        "插件开发",
+        "开屏动画"
+      ],
+      "category": {
+        "id": 1,
+        "slug": "engineering",
+        "name": "技术手记"
+      },
+      "file": "posts/deepseek-harness-custom-splash.md",
+      "content_sha256": "32f2fc6d4ac0614c90485137dce530df07c54fa4546a4a16d215c1ff063ac602",
+      "missing_images": [],
+      "duplicate_sources": []
+    },
+    {
+      "source": "03-uni-app接AI修图-豆包Seedream4.0.md",
+      "slug": "uni-app-seedream-ai-retouch",
+      "title": "uni-app 接入 AI 修图：豆包 Seedream 4.0 实战",
+      "summary": "从商品图片预览入口到 AI 修图弹层，拆解 Seedream 4.0 的图片入参、请求取消、结果解析与临时链接转存，梳理多端兼容、密钥和配额管理问题。",
+      "tags": [
+        "uni-app",
+        "vue3",
+        "ai修图",
+        "seedream"
+      ],
+      "category": {
+        "id": 1,
+        "slug": "engineering",
+        "name": "技术手记"
+      },
+      "file": "posts/uni-app-seedream-ai-retouch.md",
+      "content_sha256": "07bdab6b7fe48cee4c6d869d91f0398853f2f26d5282757ffda8a5b269df3c42",
+      "missing_images": [],
+      "duplicate_sources": [
+        "08-uni-app-AI修图.md"
+      ]
+    },
+    {
+      "source": "04-拆解outsourceExcel.js.md",
+      "slug": "uni-app-outsource-excel-import",
+      "title": "拆解 outsourceExcel.js：uni-app 跨端 Excel 导入链路",
+      "summary": "按选择、归一和上传三条主线拆解跨端 Excel 导入：Android content URI、iOS 选文件、H5 blob、沙盒复制、分级超时，以及供应商明细行的数据转换。",
+      "tags": [
+        "uni-app",
+        "excel",
+        "跨端开发"
+      ],
+      "category": {
+        "id": 1,
+        "slug": "engineering",
+        "name": "技术手记"
+      },
+      "file": "posts/uni-app-outsource-excel-import.md",
+      "content_sha256": "d4a701a715b2ee8632cbf06d433aa9b16228470445111b3eb55982f71eed9852",
+      "missing_images": [],
+      "duplicate_sources": []
+    },
+    {
+      "source": "05-uni-app-视频图片轮播.md",
+      "slug": "uni-app-video-image-swiper",
+      "title": "uni-app 视频 + 图片轮播实战：原生 video 不再挡住弹层",
+      "summary": "使用 DOM 视频组件与手势轮播解决 App 视频层级和播放状态问题，整理组件 API、ref 控制、翻页暂停复位、方向锁及长按与点击冲突的处理。",
+      "tags": [
+        "uni-app",
+        "视频播放",
+        "轮播组件"
+      ],
+      "category": {
+        "id": 1,
+        "slug": "engineering",
+        "name": "技术手记"
+      },
+      "file": "posts/uni-app-video-image-swiper.md",
+      "content_sha256": "27332429675ec542a4d255f87a209044fce4c328c2fe010224dfe7f2b1f0b2a0",
+      "missing_images": [],
+      "duplicate_sources": []
+    },
+    {
+      "source": "06-uni-app-蓝牙标签打印.md",
+      "slug": "uni-app-niimbot-bluetooth-label-print",
+      "title": "uni-app 蓝牙标签打印实战：精臣 JCAPI 从连接到出标签",
+      "summary": "围绕精臣 UTS 插件梳理蓝牙标签打印流程：连接、状态查询、毫米坐标布局、specification 组装与结果回调，并记录真机、自定义基座和版本兼容边界。",
+      "tags": [
+        "uni-app",
+        "蓝牙",
+        "标签打印"
+      ],
+      "category": {
+        "id": 1,
+        "slug": "engineering",
+        "name": "技术手记"
+      },
+      "file": "posts/uni-app-niimbot-bluetooth-label-print.md",
+      "content_sha256": "1358b36ef766fada0aefdb9b36430148188ce4ed06c8d5d75b5ce83996e2de85",
+      "missing_images": [],
+      "duplicate_sources": []
+    },
+    {
+      "source": "07-uni-app-文件下载与分享.md",
+      "slug": "uni-app-file-download-share",
+      "title": "uni-app 文件下载与分享：先落盘改名，再交给系统",
+      "summary": "拆解图片保存、系统分享和文档打开的三条路径，说明下载后的沙盒复制、文件名清理、绝对路径转换、格式支持、权限、缓存与平台降级策略。",
+      "tags": [
+        "uni-app",
+        "文件下载",
+        "系统分享"
+      ],
+      "category": {
+        "id": 1,
+        "slug": "engineering",
+        "name": "技术手记"
+      },
+      "file": "posts/uni-app-file-download-share.md",
+      "content_sha256": "7abaf8f7de7ca5e70695e465e9ef779ebcd3d0e77c76dc43c0e77b755cb1a015",
+      "missing_images": [],
+      "duplicate_sources": []
+    }
+  ]
+}

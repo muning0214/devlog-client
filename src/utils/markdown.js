@@ -116,6 +116,9 @@ export function renderMarkdown(markdown) {
     if (value.startsWith('/uploads/') || value.startsWith('/images/')) {
       element.setAttribute(attribute, mediaUrl(value))
     }
+    if (element.tagName === 'IMG') {
+      element.setAttribute('referrerpolicy', 'no-referrer')
+    }
     if (element.tagName === 'A' && element.getAttribute('target') === '_blank') {
       element.setAttribute('rel', 'noopener noreferrer')
     }
