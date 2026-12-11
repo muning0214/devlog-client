@@ -11,6 +11,7 @@ import ArticleSearchForm from './ArticleSearchForm.vue'
 import { appUrl } from '@/utils/paths'
 import PortalPetals from './PortalPetals.vue'
 import { usePortalPreferences } from '@/composables/usePortalPreferences'
+import HomeSwitcher from './HomeSwitcher.vue'
 const route = useRoute()
 const { site } = useSiteSettings(),
   { isDark, toggleTheme } = useTheme(),
@@ -23,9 +24,6 @@ const { petals } = usePortalPreferences()
 const typedSubtitle = ref('')
 let typingTimer
 const nav = [
-  { name: 'Portal', label: '首页', icon: 'home', emoji: '🏡' },
-  { name: 'Home', label: '阅读', icon: 'book', emoji: '📚' },
-  { name: 'ArticleList', label: '文章', icon: 'grid', emoji: '🌈' },
   { name: 'Archives', label: '归档', icon: 'clock', emoji: '📒' },
   { name: 'Moments', label: '动态', icon: 'leaf', emoji: '🏖️' },
   { name: 'Links', label: '友链', icon: 'link', emoji: '🔗' },
@@ -97,6 +95,7 @@ watch(
           ><span>{{ site.site_name }}<small>技术与生活的长期记录</small></span></RouterLink
         >
         <nav class="journal-nav" :class="{ 'is-open': menuOpen }" aria-label="主导航">
+          <HomeSwitcher id-prefix="blog-home" @selected="menuOpen = false" />
           <RouterLink
             v-for="item in nav"
             :key="item.name"

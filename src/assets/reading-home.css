@@ -80,6 +80,9 @@ html[data-theme='dark'] .journal-shell.journal-shell--home {
 .reading-nav-emoji {
   font-size: 18px;
 }
+.journal-shell--home .home-switcher {
+  font-size: 17px;
+}
 .journal-shell--home .header-actions {
   gap: 10px;
 }

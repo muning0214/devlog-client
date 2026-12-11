@@ -11,6 +11,7 @@ import { appUrl } from '@/utils/paths'
 import { formatPortalClock, lunarDate } from '@/utils/portalClock'
 import AppIcon from '@/components/AppIcon.vue'
 import PortalPetals from '@/components/PortalPetals.vue'
+import HomeSwitcher from '@/components/HomeSwitcher.vue'
 
 const { site } = useSiteSettings()
 const store = useUserStore()
@@ -37,8 +38,6 @@ const background = computed(
 const clock = computed(() => formatPortalClock(now.value))
 const lunar = computed(() => lunarDate(now.value))
 const links = [
-  { name: 'Home', label: '首页', emoji: '🏡' },
-  { name: 'Categories', label: '分类', emoji: '🌈' },
   { name: 'Moments', label: '随笔', emoji: '🏖️' },
   { name: 'Archives', label: '记录', emoji: '📒' },
   { name: 'Links', label: '友链', emoji: '🔗' },
@@ -114,6 +113,7 @@ onUnmounted(() => {
         :class="{ 'is-open': menuOpen }"
         aria-label="首页导航"
       >
+        <HomeSwitcher id-prefix="portal-home" @selected="menuOpen = false" />
         <RouterLink v-for="link in links" :key="link.name" :to="{ name: link.name }">
           <span aria-hidden="true">{{ link.emoji }}</span
           >{{ link.label }}
