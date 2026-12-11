@@ -12,6 +12,7 @@ import { appUrl } from '@/utils/paths'
 import PortalPetals from './PortalPetals.vue'
 import { usePortalPreferences } from '@/composables/usePortalPreferences'
 import HomeSwitcher from './HomeSwitcher.vue'
+import { useHeroTypewriter } from '@/composables/useHeroTypewriter'
 const route = useRoute()
 const { site } = useSiteSettings(),
   { isDark, toggleTheme } = useTheme(),
@@ -21,8 +22,6 @@ const menuOpen = ref(false),
   scrolled = ref(false)
 const settingsOpen = ref(false)
 const { petals } = usePortalPreferences()
-const typedSubtitle = ref('')
-let typingTimer
 const nav = [
   { name: 'Archives', label: '归档', icon: 'clock', emoji: '📒' },
   { name: 'Moments', label: '动态', icon: 'leaf', emoji: '🏖️' },
@@ -39,6 +38,7 @@ const subtitle = computed(() =>
     ? site.value.hero_subtitle
     : route.meta.description || '一字一句，都是时光留下的印记。',
 )
+const typedSubtitle = useHeroTypewriter(subtitle, isHome)
 const hero = computed(
   () =>
     assetUrl(site.value.hero_image) ||
@@ -54,26 +54,7 @@ onMounted(() => {
 })
 onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
-  window.clearInterval(typingTimer)
 })
-watch(
-  [subtitle, isHome],
-  ([text, home]) => {
-    window.clearInterval(typingTimer)
-    if (!home || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      typedSubtitle.value = text
-      return
-    }
-    const characters = Array.from(text)
-    let position = 0
-    typedSubtitle.value = ''
-    typingTimer = window.setInterval(() => {
-      typedSubtitle.value = characters.slice(0, ++position).join('')
-      if (position >= characters.length) window.clearInterval(typingTimer)
-    }, 70)
-  },
-  { immediate: true },
-)
 watch(
   () => route.fullPath,
   () => {
@@ -144,12 +125,23 @@ watch(
           <span aria-hidden="true">{{ typedSubtitle }}<i class="typing-cursor">|</i></span>
         </p>
         <p v-else>{{ subtitle }}</p>
-        <a v-if="isHome" href="#main-content" class="hero-scroll" aria-label="开始阅读">⌄</a>
+        <a v-if="isHome" href="#main-content" class="hero-scroll" aria-label="开始阅读"
+          ><span class="hero-scroll-icon" aria-hidden="true"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m5 9 7 7 7-7" /></svg></span
+        ></a>
       </div>
-      <svg class="hero-wave" viewBox="0 0 1440 50" preserveAspectRatio="none" aria-hidden="true">
-        <path class="wave-back" d="M0 18Q180 0 360 24T720 20T1080 18T1440 24V50H0Z" />
-        <path class="wave-front" d="M0 25Q180 55 360 25T720 30T1080 23T1440 28V50H0Z" />
-      </svg>
+      <div class="hero-wave" aria-hidden="true">
+        <div class="wave-back"></div>
+        <div class="wave-front"></div>
+      </div>
     </section>
     <main id="main-content" tabindex="-1"><RouterView /></main>
     <footer class="journal-footer">
