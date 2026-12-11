@@ -406,6 +406,9 @@
   .portal::before {
     background-position: 34% center;
   }
+  .portal--shinobu::before {
+    background-position: 80% center;
+  }
   .portal-header {
     height: 62px;
     padding: 0 20px;

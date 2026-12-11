@@ -27,6 +27,15 @@ const base = (process.env.DEVLOG_URL || 'http://127.0.0.1:5174').replace(/\/$/, 
           assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), 'portal must fit one screen')
           const searchBox = await page.locator('.portal-search').boundingBox()
           assert.ok(searchBox.y / viewport.height >= .45 && searchBox.y / viewport.height <= .51, 'search placement')
+          assert.ok(await page.locator('.portal').evaluate(element => getComputedStyle(element, '::before').backgroundImage.includes('shinobu-wallpaper.webp')), 'new sessions use the Steam wallpaper')
+          const wallpaperSize = await page.evaluate(async url => {
+            const image = new Image()
+            image.src = url
+            await image.decode()
+            return [image.naturalWidth, image.naturalHeight]
+          }, base + '/images/shinobu-wallpaper.webp')
+          assert.deepEqual(wallpaperSize, [3840, 2160], 'full-resolution wallpaper must decode')
+          checks.push(`${viewport.width} 4K wallpaper load`)
           await page.getByRole('button', { name: '更多', exact: true }).click()
           assert.ok(await page.getByRole('navigation', { name: '更多探索' }).isVisible())
           await page.getByRole('button', { name: '关闭更多探索' }).click()
@@ -43,6 +52,12 @@ const base = (process.env.DEVLOG_URL || 'http://127.0.0.1:5174').replace(/\/$/, 
           assert.equal(await page.getByRole('slider', { name: '背景遮罩' }).inputValue(), '65')
           await page.getByRole('checkbox', { name: '显示飘落花瓣' }).check()
           await page.getByRole('combobox', { name: '背景风格' }).selectOption('illustration')
+          assert.ok(await page.locator('.portal').evaluate(element => getComputedStyle(element, '::before').backgroundImage.includes('portal-dusk.webp')))
+          await page.getByRole('combobox', { name: '背景风格' }).selectOption('steam')
+          await page.reload()
+          await page.getByRole('button', { name: '打开首页设置' }).click()
+          assert.equal(await page.getByRole('combobox', { name: '背景风格' }).inputValue(), 'steam')
+          assert.ok(await page.getByRole('link', { name: '壁纸来源：Steam 创意工坊 · 蝴蝶忍 ↗' }).isVisible())
           await page.getByRole('slider', { name: '背景遮罩' }).focus()
           await page.getByRole('slider', { name: '背景遮罩' }).press('Home')
           for (let step = 0; step < 13; step++) await page.getByRole('slider', { name: '背景遮罩' }).press('ArrowRight')
