@@ -1,14 +1,18 @@
 // Read-only browser checks. Fixtures replace responses in this browser only.
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
+const path = require('node:path')
 const { chromium, expect } = require('@playwright/test')
-const base = (process.env.DEVLOG_URL || 'http://127.0.0.1:5186/devlog').replace(/\/$/, '')
+const base = (process.env.DEVLOG_URL || 'http://127.0.0.1:5174').replace(/\/$/, '')
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined
 const checks = []
 const failures = []
 const origin = new URL(base).origin
 const articleUrl = (slug) => `${base}/article/${slug}`
-const mainSlug = 'detail-route-unify'
+const mainArticle = JSON.parse(
+  fs.readFileSync(path.join(__dirname, '../content/import-20261211.json'), 'utf8'),
+).articles[0]
+const mainSlug = mainArticle.slug
 const importedSlug = 'deepseek-harness-custom-splash'
 const closeDrawer = async (page) => {
   await page.locator('.ant-drawer-open .ant-drawer-close').click()
@@ -52,7 +56,7 @@ async function loaded(page, slug) {
       })
       await loaded(page, mainSlug)
       assert.equal(await page.locator('h1').count(), 1, 'only actual article title on detail')
-      assert.match(await page.locator('h1').innerText(), /create\/modify\/inspect/)
+      assert.equal(await page.locator('h1').innerText(), mainArticle.title)
       assert.equal(await page.locator('.journal-hero').count(), 0, 'generic layout hero removed')
       assert.equal(
         await page.locator('.article-hero').evaluate((el) => el.getBoundingClientRect().width),
@@ -119,14 +123,12 @@ async function loaded(page, slug) {
         )
       }
       const manualId = await page.locator('.markdown h2, .markdown h3').nth(1).getAttribute('id')
-      await page
-        .locator(`#${manualId}`)
-        .evaluate((el) =>
-          window.scrollTo({
-            top: el.getBoundingClientRect().top + scrollY - 100,
-            behavior: 'instant',
-          }),
-        )
+      await page.locator(`#${manualId}`).evaluate((el) =>
+        window.scrollTo({
+          top: el.getBoundingClientRect().top + scrollY - 100,
+          behavior: 'instant',
+        }),
+      )
       if (viewport.width < 1100)
         await page.getByRole('button', { name: '打开文章目录', exact: true }).click()
       await expect(page.locator(`${tocScope} a[href="#${manualId}"]`)).toHaveAttribute(
