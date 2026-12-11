@@ -24,14 +24,15 @@ const moreOpen = ref(false)
 const settingsOpen = ref(false)
 const fullscreen = ref(false)
 const wallpapers = {
-  steam: 'images/shinobu-wallpaper.webp',
   illustration: 'images/portal-dusk.webp',
   landscape: 'images/landscape.webp',
 }
 let timer
 useDocumentTitle(computed(() => site.value.site_name + ' · 首页'))
 const background = computed(
-  () => assetUrl(site.value.hero_image) || appUrl(wallpapers[wallpaper.value] || wallpapers.steam),
+  () =>
+    assetUrl(site.value.hero_image) ||
+    appUrl(wallpapers[wallpaper.value] || wallpapers.illustration),
 )
 const clock = computed(() => formatPortalClock(now.value))
 const lunar = computed(() => lunarDate(now.value))
@@ -95,7 +96,6 @@ onUnmounted(() => {
 <template>
   <div
     class="portal"
-    :class="{ 'portal--shinobu': !site.hero_image && wallpaper === 'steam' }"
     :style="{
       '--portal-image': 'url(' + JSON.stringify(background) + ')',
       '--portal-shade': shade / 100,
@@ -227,19 +227,11 @@ onUnmounted(() => {
             aria-label="背景风格"
             :disabled="Boolean(site.hero_image)"
           >
-            <option value="steam">蝴蝶忍 · 紫蝶</option>
             <option value="illustration">黄昏插画</option>
             <option value="landscape">山水手记</option>
           </select></label
         >
         <small v-if="site.hero_image">正在使用后台设置的自定义首屏图片。</small>
-        <a
-          v-else-if="wallpaper === 'steam'"
-          href="https://steamcommunity.com/sharedfiles/filedetails/?id=3528191595"
-          target="_blank"
-          rel="noopener noreferrer"
-          >壁纸来源：Steam 创意工坊 · 蝴蝶忍 ↗</a
-        >
         <label
           >背景遮罩 <span>{{ shade }}%</span
           ><input v-model.number="shade" type="range" min="15" max="65" aria-label="背景遮罩"

@@ -11,9 +11,7 @@ function saved() {
 const initial = saved()
 const petals = ref(initial.petals !== false)
 const background = ref(
-  ['steam', 'illustration', 'landscape'].includes(initial.background)
-    ? initial.background
-    : 'steam',
+  ['illustration', 'landscape'].includes(initial.background) ? initial.background : 'illustration',
 )
 const shade = ref(Number.isFinite(initial.shade) ? Math.max(15, Math.min(65, initial.shade)) : 28)
 watch([petals, background, shade], () => {
