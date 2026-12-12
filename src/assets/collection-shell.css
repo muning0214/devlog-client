@@ -233,21 +233,6 @@ html[data-theme='dark'] .journal-shell.journal-shell--collection {
   font-weight: 700;
   letter-spacing: 0;
 }
-.journal-shell--collection .journal-footer {
-  border-top: 1px dashed var(--border-strong);
-  margin-top: 70px;
-  padding: 35px 20px;
-  font-size: 12px;
-  background: var(--bg-elev);
-}
-.journal-shell--collection .journal-footer > svg {
-  display: none;
-}
-.journal-shell--collection .journal-footer p {
-  color: var(--text-soft);
-  font-size: 14px;
-  margin: 0 0 12px;
-}
 .journal-shell--collection .reading-tools a,
 .journal-shell--collection .reading-tools button {
   border-radius: 10px;

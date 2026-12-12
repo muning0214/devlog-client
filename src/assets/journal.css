@@ -711,29 +711,6 @@ textarea:focus {
   letter-spacing: 3px;
   color: var(--text-faint);
 }
-.journal-footer {
-  text-align: center;
-  margin-top: 60px;
-  padding: 35px 20px;
-  background: var(--bg-soft);
-  border-top: 1px solid var(--border);
-  color: var(--text-soft);
-}
-.journal-footer > svg {
-  color: var(--accent);
-}
-.journal-footer p {
-  font-size: 13px;
-  letter-spacing: 2px;
-  margin: 10px 0 14px;
-}
-.journal-footer > div {
-  font-size: 10px;
-  color: var(--text-faint);
-}
-.journal-footer a {
-  margin-left: 15px;
-}
 .back-top {
   position: fixed;
   right: 24px;
@@ -1652,9 +1629,6 @@ textarea:focus {
   .archive-entry {
     gap: 14px;
     font-size: 12px;
-  }
-  .journal-footer {
-    margin-top: 35px;
   }
   .article {
     padding: 22px 18px;

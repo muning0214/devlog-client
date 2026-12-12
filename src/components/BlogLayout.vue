@@ -12,6 +12,7 @@ import { appUrl } from '@/utils/paths'
 import PortalPetals from './PortalPetals.vue'
 import { usePortalPreferences } from '@/composables/usePortalPreferences'
 import HomeSwitcher from './HomeSwitcher.vue'
+import SiteFooter from './SiteFooter.vue'
 import { useHeroTypewriter } from '@/composables/useHeroTypewriter'
 const route = useRoute()
 const { site } = useSiteSettings(),
@@ -176,20 +177,7 @@ watch(
       </div>
     </section>
     <main id="main-content" tabindex="-1"><RouterView /></main>
-    <footer class="journal-footer">
-      <AppIcon name="leaf" :size="26" />
-      <p>{{ site.footer_text || '保持热爱，奔赴山海。' }}</p>
-      <div>
-        © {{ new Date().getFullYear() }} {{ site.site_name }} · {{ site.author_name }}
-        <a
-          v-if="site.icp"
-          href="https://beian.miit.gov.cn/"
-          target="_blank"
-          rel="noopener noreferrer"
-          >{{ site.icp }}</a
-        >
-      </div>
-    </footer>
+    <SiteFooter @search="searchOpen = true" />
     <button v-if="scrolled" class="back-top" aria-label="回到顶部" @click="goTop">↑</button>
     <nav v-if="!isArticle" class="reading-tools" aria-label="阅读工具">
       <RouterLink :to="{ name: 'Portal' }" aria-label="返回起始页"
