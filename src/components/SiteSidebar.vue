@@ -1,13 +1,21 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useSiteSettings } from '@/composables/useSiteSettings'
 import { fetchCategories, fetchStatistics } from '@/api/community'
 import { fetchTagCounts } from '@/api/tag'
 import { assetUrl } from '@/api/request'
 import AppIcon from './AppIcon.vue'
+import BrandMark from './BrandMark.vue'
 import ArticleSearchForm from './ArticleSearchForm.vue'
 defineProps({ compact: { type: Boolean, default: false } })
 const { site } = useSiteSettings()
+const avatarFailed = ref(false)
+watch(
+  () => site.value.avatar_path,
+  () => {
+    avatarFailed.value = false
+  },
+)
 const categories = ref([]),
   tags = ref([]),
   stats = ref(null)
@@ -23,11 +31,13 @@ onMounted(async () => {
     <section class="paper profile-card">
       <div v-if="!compact" class="profile-banner"></div>
       <div class="profile-avatar">
-        <img v-if="site.avatar_path" :src="assetUrl(site.avatar_path)" alt="作者头像" /><AppIcon
-          v-else
-          name="leaf"
-          :size="34"
+        <img
+          v-if="site.avatar_path && !avatarFailed"
+          :src="assetUrl(site.avatar_path)"
+          alt="作者头像"
+          @error="avatarFailed = true"
         />
+        <BrandMark v-else :size="compact ? 78 : 52" label="作者默认头像" />
       </div>
       <h2>{{ compact ? site.site_name : site.author_name }}</h2>
       <p v-if="!compact">{{ site.author_bio }}</p>

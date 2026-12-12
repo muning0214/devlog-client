@@ -5,6 +5,7 @@ import { fetchStatistics } from '@/api/community'
 import { useSiteSettings } from '@/composables/useSiteSettings'
 import { formatDateShort } from '@/utils/format'
 import AppIcon from './AppIcon.vue'
+import BrandMark from './BrandMark.vue'
 
 defineEmits(['search'])
 const { site } = useSiteSettings()
@@ -86,7 +87,7 @@ onMounted(async () => {
       <div class="story-footer__columns">
         <section class="story-footer__about" aria-label="关于本站">
           <RouterLink :to="{ name: 'Home' }" class="story-footer__brand">
-            <span class="story-footer__mark"><AppIcon name="book" :size="26" /></span>
+            <BrandMark class="story-footer__mark" :size="48" />
             <span
               >{{ site.site_name }}<small>{{ site.tagline }}</small></span
             >
@@ -271,14 +272,7 @@ onMounted(async () => {
   letter-spacing: -0.5px;
 }
 .story-footer__mark {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 15px;
-  color: var(--accent-text);
-  background: var(--accent-soft);
-  transform: rotate(-5deg);
+  flex-shrink: 0;
 }
 .story-footer__brand small {
   display: block;

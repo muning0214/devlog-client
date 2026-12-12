@@ -69,10 +69,6 @@
   letter-spacing: 1.5px;
   margin-top: 4px;
 }
-.portal-mark {
-  color: #70d8ef;
-  filter: drop-shadow(0 3px 0 #ff8aaf);
-}
 .portal-nav {
   display: flex;
   align-items: center;

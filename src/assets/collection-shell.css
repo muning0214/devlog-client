@@ -67,12 +67,6 @@ html[data-theme='dark'] .journal-shell.journal-shell--collection {
   color: inherit;
   letter-spacing: 1px;
 }
-.journal-shell--collection .brand-symbol {
-  color: #75e4ed;
-  background: transparent;
-  border: 0;
-  filter: drop-shadow(0 2px 0 #ff987b);
-}
 .journal-shell--collection .journal-nav {
   margin-left: auto;
   gap: 26px;

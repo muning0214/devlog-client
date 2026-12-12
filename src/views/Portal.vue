@@ -9,6 +9,7 @@ import { assetUrl } from '@/api/request'
 import { appUrl } from '@/utils/paths'
 import { formatPortalClock, lunarDate } from '@/utils/portalClock'
 import AppIcon from '@/components/AppIcon.vue'
+import BrandMark from '@/components/BrandMark.vue'
 import PortalPetals from '@/components/PortalPetals.vue'
 import HomeSwitcher from '@/components/HomeSwitcher.vue'
 import PortalSearch from '@/components/PortalSearch.vue'
@@ -105,7 +106,7 @@ onUnmounted(() => {
     <PortalPetals :enabled="petals" />
     <header class="portal-header">
       <RouterLink :to="{ name: 'Portal' }" class="portal-brand" aria-label="博客首页">
-        <span class="portal-mark"><AppIcon name="book" :size="28" /></span>
+        <BrandMark class="portal-mark" :size="38" />
         <span>{{ site.site_name }}<small>记录生活 · 收藏热爱</small></span>
       </RouterLink>
       <nav
@@ -172,7 +173,7 @@ onUnmounted(() => {
           ><span>GitHub 仓库</span></a
         >
         <RouterLink :to="{ name: 'Home' }" aria-label="开始阅读"
-          ><span class="dock-icon dock-blog"><AppIcon name="book" :size="29" /></span
+          ><span class="dock-icon dock-blog"><BrandMark :size="44" /></span
           ><span>阅读博客</span></RouterLink
         >
         <button

@@ -13,6 +13,7 @@ import PortalPetals from './PortalPetals.vue'
 import { usePortalPreferences } from '@/composables/usePortalPreferences'
 import HomeSwitcher from './HomeSwitcher.vue'
 import SiteFooter from './SiteFooter.vue'
+import BrandMark from './BrandMark.vue'
 import { useHeroTypewriter } from '@/composables/useHeroTypewriter'
 const route = useRoute()
 const { site } = useSiteSettings(),
@@ -102,8 +103,9 @@ watch(
     <header class="journal-header" :class="{ 'is-scrolled': scrolled }">
       <div class="journal-header-inner">
         <RouterLink to="/" class="journal-brand"
-          ><span class="brand-symbol"><AppIcon name="book" :size="23" /></span
-          ><span>{{ site.site_name }}<small>技术与生活的长期记录</small></span></RouterLink
+          ><BrandMark class="brand-symbol" :size="40" /><span
+            >{{ site.site_name }}<small>技术与生活的长期记录</small></span
+          ></RouterLink
         >
         <nav class="journal-nav" :class="{ 'is-open': menuOpen }" aria-label="主导航">
           <HomeSwitcher id-prefix="blog-home" @selected="menuOpen = false" />
@@ -222,10 +224,8 @@ watch(
   color: var(--text-soft);
 }
 .brand-symbol {
-  background: var(--accent);
+  background: transparent;
   border: 0;
-  color: var(--bg-elev);
-  border-radius: 12px;
 }
 .header-login {
   border-color: var(--border-strong);

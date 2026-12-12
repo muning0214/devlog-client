@@ -5,6 +5,7 @@ import { useUserStore } from '@/store/user'
 import { useSiteSettings } from '@/composables/useSiteSettings'
 import { useTheme } from '@/composables/useTheme'
 import AppIcon from './AppIcon.vue'
+import BrandMark from './BrandMark.vue'
 const route = useRoute(),
   router = useRouter(),
   store = useUserStore(),
@@ -30,7 +31,7 @@ async function logout() {
   <div class="studio">
     <aside class="studio-sidebar" :class="{ open }">
       <RouterLink to="/" class="studio-brand"
-        ><AppIcon name="leaf" :size="28" />{{ site.site_name }}<small>创作空间</small></RouterLink
+        ><BrandMark :size="36" />{{ site.site_name }}<small>创作空间</small></RouterLink
       ><span class="nav-caption">我的空间</span>
       <nav @click="open = false">
         <template v-if="author"

@@ -7,6 +7,7 @@ import { formatCount } from '@/utils/format'
 import { resolvedAboutMarkdown } from '@/utils/siteContent'
 import MarkdownView from '@/components/MarkdownView.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import BrandMark from '@/components/BrandMark.vue'
 
 const { site } = useSiteSettings()
 const stats = ref(null)
@@ -52,7 +53,7 @@ onUnmounted(() => {
           referrerpolicy="no-referrer"
           @error="avatarFailed = true"
         />
-        <AppIcon v-else name="book" :size="43" />
+        <BrandMark v-else :size="74" label="作者默认头像" />
       </div>
       <span class="about-profile__hello">你好，很高兴在这里遇见你</span>
       <h2>{{ site.author_name }}</h2>

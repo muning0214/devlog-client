@@ -58,12 +58,6 @@ html[data-theme='dark'] .journal-shell.journal-shell--home {
   font-size: 8px;
   letter-spacing: 1px;
 }
-.journal-shell--home .brand-symbol {
-  color: #75e4ed;
-  background: none;
-  filter: drop-shadow(0 2px 0 #ff987b);
-  border: 0;
-}
 .journal-shell--home .journal-nav {
   margin-left: auto;
   gap: 26px;

@@ -51,12 +51,6 @@ html[data-theme='dark'] .journal-shell.journal-shell--article {
   color: inherit;
   font-size: 8px;
 }
-.journal-shell--article .brand-symbol {
-  color: #75e4ed;
-  background: none;
-  filter: drop-shadow(0 2px 0 #ff987b);
-  border: 0;
-}
 .journal-shell--article .journal-nav {
   margin-left: auto;
   gap: 26px;
