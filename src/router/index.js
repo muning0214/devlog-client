@@ -100,7 +100,13 @@ const routes = [
         path: 'dashboard',
         name: 'Dashboard',
         component: () => import('@/views/admin/Dashboard.vue'),
-        meta: { requiresAuthor: true, title: '创作概览' },
+        meta: { requiresAuthor: true, title: '创作航线' },
+      },
+      {
+        path: 'articles',
+        name: 'ArticleManager',
+        component: () => import('@/views/admin/ArticleManager.vue'),
+        meta: { requiresAuthor: true, title: '文章管理' },
       },
       {
         path: 'article/edit/:id?',

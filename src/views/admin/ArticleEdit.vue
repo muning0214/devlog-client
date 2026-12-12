@@ -9,6 +9,7 @@ import {
 } from 'vue-router'
 import { Modal, message } from 'ant-design-vue'
 import { createArticle, fetchMyArticleById, updateArticle } from '@/api/article'
+import { fetchCreativeCards, updateCreativeCard } from '@/api/creative'
 import { uploadFile } from '@/api/file'
 import { fetchCategories } from '@/api/community'
 import { useSiteSettings } from '@/composables/useSiteSettings'
@@ -17,12 +18,21 @@ import MarkdownView from '@/components/MarkdownView.vue'
 import CoverImage from '@/components/CoverImage.vue'
 import PageState from '@/components/PageState.vue'
 import { estimateReadingMinutes, formatBytes, slugify } from '@/utils/format'
+import { creativePayload, defaultReviewAt } from '@/utils/creative'
 
 const route = useRoute()
 const router = useRouter()
 const { site } = useSiteSettings()
 
-const articleId = computed(() => (route.params.id ? Number(route.params.id) : null))
+// A newly created article may still be on the creation URL while the author keeps typing.
+const createdArticleId = ref(null)
+const articleId = computed(() =>
+  route.params.id ? Number(route.params.id) : createdArticleId.value,
+)
+const creativeId = computed(() => {
+  const value = typeof route.query.creative === 'string' ? Number(route.query.creative) : NaN
+  return Number.isSafeInteger(value) && value > 0 ? value : null
+})
 useDocumentTitle(
   computed(() =>
     articleId.value ? `编辑文章 · ${site.value.site_name}` : `写新文章 · ${site.value.site_name}`,
@@ -55,6 +65,9 @@ const imageInput = ref(null)
 const attachInput = ref(null)
 const uploading = ref('')
 const categories = ref([])
+const creativeCard = ref(null)
+const creativeWarning = ref('')
+const creativeLinking = ref(false)
 
 /** 编辑已有文章时，正文里的 /uploads 引用与封面记录下来，保存失败时可提示 */
 const original = ref(null)
@@ -68,37 +81,64 @@ const saveState = computed(() =>
 /* 加载                                                                */
 /* ------------------------------------------------------------------ */
 
+async function readCreativeCard() {
+  const cards = await fetchCreativeCards()
+  const card = cards.find((item) => Number(item.id) === creativeId.value)
+  if (!card) throw new Error('找不到这张创作卡，它可能已被移除。')
+  creativeCard.value = card
+  return card
+}
+
 onMounted(async () => {
   fetchCategories()
     .then((v) => (categories.value = v))
     .catch(() => message.warning('分类加载失败，可保存为未分类'))
-  if (!articleId.value) {
-    loading.value = false
-    return
-  }
+  let prefilledFromCard = false
   try {
-    const data = await fetchMyArticleById(articleId.value)
-    Object.assign(form, {
-      title: data.title || '',
-      slug: data.slug || '',
-      summary: data.summary || '',
-      content: data.content || '',
-      cover_path: data.cover_path || '',
-      category_id: data.category_id || null,
-      allow_comments: data.allow_comments !== false,
-      status: data.status || 'draft',
-      featured: !!data.featured,
-      tags: [...(data.tags || [])],
-      attachments: [...(data.attachments || [])],
-    })
-    original.value = data
-    slugTouched.value = true
+    if (articleId.value) {
+      const data = await fetchMyArticleById(articleId.value)
+      Object.assign(form, {
+        title: data.title || '',
+        slug: data.slug || '',
+        summary: data.summary || '',
+        content: data.content || '',
+        cover_path: data.cover_path || '',
+        category_id: data.category_id || null,
+        allow_comments: data.allow_comments !== false,
+        status: data.status || 'draft',
+        featured: !!data.featured,
+        tags: [...(data.tags || [])],
+        attachments: [...(data.attachments || [])],
+      })
+      original.value = data
+      slugTouched.value = true
+    }
+    if (creativeId.value) {
+      try {
+        const card = await readCreativeCard()
+        if (!articleId.value) {
+          form.title = card.title || ''
+          form.content = [
+            '## 问题与背景',
+            card.note?.trim() || '记下这次想解决的问题。',
+            '## 实验过程\n',
+            '## 解决方案\n',
+            '## 小结\n',
+          ].join('\n\n')
+          prefilledFromCard = true
+        } else if (Number(card.article_id) !== articleId.value) {
+          creativeWarning.value = '这张创作卡尚未关联当前文章，保存后会尝试同步。'
+        }
+      } catch (e) {
+        creativeWarning.value = `${e?.message || '创作卡暂时无法读取。'} 文章仍可正常编辑，可返回创作航线重新关联。`
+      }
+    }
   } catch (e) {
     error.value = e?.message || '文章加载失败'
   } finally {
     await nextTick()
     loading.value = false
-    dirty.value = false
+    dirty.value = prefilledFromCard
   }
 })
 
@@ -238,6 +278,30 @@ const removeTagAt = (index) => {
 /* 保存                                                                */
 /* ------------------------------------------------------------------ */
 
+const snapshotForm = () => JSON.parse(JSON.stringify(form))
+
+async function syncCreativeCard(saved) {
+  if (!creativeId.value) return
+  creativeLinking.value = true
+  try {
+    const card = creativeCard.value || (await readCreativeCard())
+    const published = saved.status === 'published'
+    const overrides = {
+      article_id: saved.id,
+      stage: published ? 'revisit' : 'writing',
+      review_at: published ? card.review_at || defaultReviewAt(14) : null,
+    }
+    const updated = await updateCreativeCard(card.id, creativePayload(card, overrides))
+    creativeCard.value = updated || { ...card, ...overrides }
+    creativeWarning.value = ''
+  } catch {
+    creativeWarning.value = '文章已保存，但创作卡关联未更新。可返回创作航线重新关联。'
+    message.warning(creativeWarning.value)
+  } finally {
+    creativeLinking.value = false
+  }
+}
+
 const save = async (status) => {
   if (saving.value || uploading.value) return
   if (!form.title.trim()) {
@@ -251,34 +315,51 @@ const save = async (status) => {
   saving.value = true
   error.value = ''
   try {
+    const snapshot = snapshotForm()
+    const fingerprint = JSON.stringify(snapshot)
     const payload = {
-      title: form.title.trim(),
-      slug: form.slug.trim() || undefined,
-      summary: form.summary.trim() || undefined,
-      content: form.content,
+      title: snapshot.title.trim(),
+      slug: snapshot.slug.trim() || undefined,
+      summary: snapshot.summary.trim() || undefined,
+      content: snapshot.content,
       // 字段名必须是 snake_case：后端开了 Jackson 的 SNAKE_CASE 策略，
       // 反序列化也按 snake_case 匹配，写成 coverPath 会被静默丢弃 ——
       // 表现是「封面上传成功了，保存后却没了」。
-      cover_path: form.cover_path,
-      category_id: form.category_id || null,
-      allow_comments: form.allow_comments,
-      tags: form.tags,
-      attachments: form.attachments,
-      status: status || form.status,
-      featured: form.featured,
+      cover_path: snapshot.cover_path,
+      category_id: snapshot.category_id || null,
+      allow_comments: snapshot.allow_comments,
+      tags: snapshot.tags,
+      attachments: snapshot.attachments,
+      status: status || snapshot.status,
+      featured: snapshot.featured,
     }
     const saved = articleId.value
       ? await updateArticle(articleId.value, payload)
       : await createArticle(payload)
-    form.slug = saved.slug
-    form.status = saved.status
-    slugTouched.value = true
-    await nextTick()
-    dirty.value = false
-    message.success(saved.status === 'published' ? '已发布' : '已保存为草稿')
-    // 新建成功后把地址换成编辑态，刷新也不会丢
-    if (!articleId.value) {
-      router.replace({ name: 'ArticleEdit', params: { id: saved.id } })
+    if (!articleId.value) createdArticleId.value = saved.id
+    original.value = saved
+    const unchanged = JSON.stringify(snapshotForm()) === fingerprint
+    if (unchanged) {
+      form.slug = saved.slug
+      form.status = saved.status
+      slugTouched.value = true
+      await nextTick()
+      dirty.value = false
+    } else {
+      // Keep later input and its leave protection; the response only covers the submitted snapshot.
+      dirty.value = true
+    }
+    const savedLabel = saved.status === 'published' ? '文章已发布' : '已保存为草稿'
+    message.success(unchanged ? savedLabel : `${savedLabel}，继续输入的内容尚未保存`)
+    await syncCreativeCard(saved)
+    // Do not rebuild a new editor while there is input beyond the saved snapshot.
+    // Further saves use createdArticleId, so this path cannot create duplicate articles.
+    if (!route.params.id && createdArticleId.value && !dirty.value) {
+      await router.replace({
+        name: 'ArticleEdit',
+        params: { id: createdArticleId.value },
+        query: { ...route.query },
+      })
     }
   } catch (e) {
     message.error(e?.message || '保存失败，请重试')
@@ -344,8 +425,10 @@ onUnmounted(() => window.removeEventListener('beforeunload', beforeUnload))
         </div>
         <div class="editor-head__right">
           <span class="save-state" :class="{ 'save-state--dirty': dirty }">{{ saveState }}</span>
-          <RouterLink class="btn btn--ghost btn--sm" :to="{ name: 'Dashboard' }"
-            >返回工作台</RouterLink
+          <RouterLink
+            class="btn btn--ghost btn--sm"
+            :to="{ name: creativeId ? 'Dashboard' : 'ArticleManager' }"
+            >{{ creativeId ? '返回创作航线' : '返回文章管理' }}</RouterLink
           >
           <a-button :loading="saving" @click="save('draft')">存为草稿</a-button>
           <a-button type="primary" :loading="saving" @click="save('published')">发布</a-button>
@@ -353,6 +436,19 @@ onUnmounted(() => window.removeEventListener('beforeunload', beforeUnload))
       </header>
 
       <div class="editor-main">
+        <div v-if="creativeId" class="creative-source-note" role="status">
+          <div>
+            <strong>来自创作卡：{{ creativeCard?.title || `#${creativeId}` }}</strong>
+            <p>
+              {{
+                creativeLinking
+                  ? '正在同步文章与创作航线…'
+                  : '保存草稿后进入成文阶段；发布后进入回访阶段，默认 14 天后复核。'
+              }}
+            </p>
+          </div>
+          <p v-if="creativeWarning" class="creative-source-warning">{{ creativeWarning }}</p>
+        </div>
         <div class="editor-toolbar">
           <div class="editor-toolbar__group">
             <button
@@ -548,3 +644,25 @@ onUnmounted(() => window.removeEventListener('beforeunload', beforeUnload))
     </PageState>
   </div>
 </template>
+
+<style scoped>
+.creative-source-note {
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--accent-soft);
+  color: var(--text);
+  line-height: 1.8;
+}
+.creative-source-note strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.creative-source-note p {
+  margin: 4px 0 0;
+  color: var(--text-soft);
+  font-size: 12px;
+}
+.creative-source-note .creative-source-warning {
+  color: var(--accent-text);
+}
+</style>

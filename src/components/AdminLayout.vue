@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/store/user'
 import { useSiteSettings } from '@/composables/useSiteSettings'
@@ -26,16 +26,34 @@ async function logout() {
   await store.logout()
   router.push('/')
 }
+const closeOnEscape = (event) => {
+  if (event.key === 'Escape') open.value = false
+}
+onMounted(() => window.addEventListener('keydown', closeOnEscape))
+onUnmounted(() => window.removeEventListener('keydown', closeOnEscape))
+watch(
+  () => route.fullPath,
+  () => {
+    open.value = false
+  },
+)
 </script>
 <template>
   <div class="studio">
-    <aside class="studio-sidebar" :class="{ open }">
+    <button
+      v-if="open"
+      class="studio-nav-backdrop"
+      aria-label="关闭后台导航"
+      @click="open = false"
+    ></button>
+    <aside id="studio-navigation" class="studio-sidebar" :class="{ open }">
       <RouterLink to="/" class="studio-brand"
         ><BrandMark :size="36" />{{ site.site_name }}<small>创作空间</small></RouterLink
       ><span class="nav-caption">我的空间</span>
       <nav @click="open = false">
         <template v-if="author"
-          ><RouterLink to="/admin/dashboard"><AppIcon name="grid" />创作概览</RouterLink
+          ><RouterLink to="/admin/dashboard"><AppIcon name="pin" />创作航线</RouterLink
+          ><RouterLink to="/admin/articles"><AppIcon name="book" />文章管理</RouterLink
           ><RouterLink to="/admin/article/edit"
             ><AppIcon name="edit" />写一篇文章</RouterLink
           ></template
@@ -52,7 +70,13 @@ async function logout() {
     </aside>
     <div class="studio-main">
       <header class="studio-header">
-        <button class="icon-btn mobile-toggle" aria-label="展开后台导航" @click="open = !open">
+        <button
+          class="icon-btn mobile-toggle"
+          aria-label="展开后台导航"
+          :aria-expanded="open"
+          aria-controls="studio-navigation"
+          @click="open = !open"
+        >
           <AppIcon name="menu" />
         </button>
         <div class="studio-page-heading">
@@ -92,5 +116,21 @@ async function logout() {
 }
 .studio-sidebar nav > a {
   border-radius: 8px;
+}
+.studio-nav-backdrop {
+  display: none;
+}
+@media (max-width: 760px) {
+  .studio-header {
+    min-height: 64px;
+  }
+  .studio-nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 64px 0 0;
+    background: #10272b66;
+    border: 0;
+    z-index: 39;
+  }
 }
 </style>
